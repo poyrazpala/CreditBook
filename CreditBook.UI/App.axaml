@@ -2,12 +2,15 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="CreditBook.UI.App"
              xmlns:local="using:CreditBook.UI"
-             Name="CreditBook" RequestedThemeVariant="Light">
+             Name="CreditBook">
   <Application.DataTemplates><local:ViewLocator/></Application.DataTemplates>
   <Application.Styles>
     <FluentTheme>
-      <FluentTheme.Palettes><ColorPaletteResources x:Key="Light" Accent="#3867E8"/></FluentTheme.Palettes>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#3869ED"/>
+        <ColorPaletteResources x:Key="Dark" Accent="#7297FF"/>
+      </FluentTheme.Palettes>
     </FluentTheme>
-    <StyleInclude Source="avares://CreditBook.UI/Styles/LightTheme.axaml"/>
+    <StyleInclude Source="avares://CreditBook.UI/Styles/DesktopTheme.axaml"/>
   </Application.Styles>
 </Application>

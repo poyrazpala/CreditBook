@@ -1,17 +1,97 @@
+using System;
+using System.Diagnostics;
+using System.IO;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
+using CreditBook.Storage;
 using CreditBook.UI.ViewModels;
 using CreditBook.UI.Views;
 
 namespace CreditBook.UI;
 
+internal enum Appearance
+{
+    Light,
+    Dark,
+    System
+}
+
 public partial class App : Application
 {
-    private CreditBook.Storage.LedgerSession? _session;
+    private LedgerSession? _session;
+    private readonly string _appearancePath;
+
+    internal Appearance CurrentAppearance { get; private set; }
+
+    public App() : this(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CreditBook", "creditbook.theme"))
+    {
+    }
+
+    internal App(string appearancePath)
+    {
+        _appearancePath = appearancePath;
+    }
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        ApplyAppearance(ReadAppearance());
+    }
+
+    internal void ChangeAppearance(Appearance appearance)
+    {
+        if (CurrentAppearance == appearance) return;
+        ApplyAppearance(appearance);
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_appearancePath)!);
+            var temporaryPath = $"{_appearancePath}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                File.WriteAllText(temporaryPath, appearance.ToString().ToLowerInvariant());
+                File.Move(temporaryPath, _appearancePath, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(temporaryPath);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning("Could not save the appearance preference: {0}", exception.Message);
+        }
+    }
+
+    private Appearance ReadAppearance()
+    {
+        try
+        {
+            return File.ReadAllText(_appearancePath).Trim() switch
+            {
+                "light" => Appearance.Light,
+                "dark" => Appearance.Dark,
+                _ => Appearance.System
+            };
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return Appearance.System;
+        }
+    }
+
+    private void ApplyAppearance(Appearance appearance)
+    {
+        CurrentAppearance = appearance;
+        RequestedThemeVariant = appearance switch
+        {
+            Appearance.Light => ThemeVariant.Light,
+            Appearance.Dark => ThemeVariant.Dark,
+            _ => ThemeVariant.Default
+        };
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -20,7 +100,7 @@ public partial class App : Application
         {
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainWindowViewModel(() => (_session ??= new CreditBook.Storage.LedgerSession(CreditBook.Storage.CreditBookDbContext.GetDatabasePath())).Ledger),
+                DataContext = new MainWindowViewModel(() => (_session ??= new LedgerSession(CreditBookDbContext.GetDatabasePath())).Ledger),
             };
             desktop.Exit += (_,_) => _session?.Dispose();
         }

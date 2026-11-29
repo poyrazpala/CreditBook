@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CreditBook.Storage;
@@ -11,34 +13,66 @@ public static class DesktopTests
 {
     public static void Run(Action<string, Action> test)
     {
-        test("Desktop customer editor, filters, statement and backup screens render and bind", () =>
+        test("Desktop themes persist and customer editor, filters, statement and backup screens render", () =>
         {
-            AppBuilder.Configure<CreditBook.UI.App>().UseSkia().WithInterFont()
-                .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
             var directory=Path.Combine(Path.GetTempPath(),"creditbook-desktop-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(directory);
+            var databasePath = Path.Combine(directory, "screen.db");
+            var themePath = Path.Combine(directory, "creditbook.theme");
             try
             {
-                var ledger=new Ledger(Path.Combine(directory,"screen.db"));var customer=ledger.AddCustomer("Şule Işık","05551234567");
+                File.WriteAllText(themePath, "dark");
+                AppBuilder.Configure(() => new CreditBook.UI.App(themePath)).UseSkia().WithInterFont()
+                    .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+                var ledger=new Ledger(databasePath);var customer=ledger.AddCustomer("Şule Işık","05551234567");
                 ledger.AddDebt(customer,125.50m,"Ekran testi",DateTime.Today);
                 var vm=new MainWindowViewModel(ledger);
                 var window=new MainWindow { DataContext=vm };
                 try
                 {
                     window.Show();Pump(()=>!vm.IsBusy && vm.IsReady);
+                    var theme = window.FindControl<ComboBox>("ThemeSelector")
+                        ?? throw new Exception("Theme selector is missing");
+                    if (theme.SelectedIndex != 1 || window.ActualThemeVariant != ThemeVariant.Dark)
+                        throw new Exception("Saved dark appearance was not restored");
+                    var darkBackground = ((ISolidColorBrush)window.Background!).Color;
+                    theme.SelectedIndex = 0;
+                    Dispatcher.UIThread.RunJobs();
+                    if (window.ActualThemeVariant != ThemeVariant.Light ||
+                        ((ISolidColorBrush)window.Background!).Color == darkBackground ||
+                        File.ReadAllText(themePath) != "light")
+                        throw new Exception("Selecting light appearance did not update the palette and preference");
+                    theme.SelectedIndex = 2;
+                    Dispatcher.UIThread.RunJobs();
+                    if (Application.Current!.RequestedThemeVariant != ThemeVariant.Default ||
+                        File.ReadAllText(themePath) != "system")
+                        throw new Exception("System appearance did not restore platform theme tracking");
+                    theme.SelectedIndex = 0;
                     var dateFilters=window.GetVisualDescendants().OfType<CalendarDatePicker>().ToArray();
                     dateFilters[0].SelectedDate=DateTime.Today;Dispatcher.UIThread.RunJobs();
                     if(vm.FilterFrom?.Date!=DateTime.Today)throw new Exception("Date filter binding did not update");
                     vm.ClearDebtFiltersCommand.Execute(null);
                     var tabs=window.GetVisualDescendants().OfType<TabControl>().Single();
-                    foreach(var size in new[]{(1200d,900d),(980d,740d)})
+                    foreach (var (themeIndex, variant) in new[] { (0, ThemeVariant.Light), (1, ThemeVariant.Dark) })
                     {
-                        window.Width=size.Item1;window.Height=size.Item2;
-                        foreach(var header in new[]{"Borçlar","Tahsilat geçmişi","Müşteri","Ekstre","Yakın hesapları"})
+                        theme.SelectedIndex = themeIndex;
+                        Dispatcher.UIThread.RunJobs();
+                        if (window.ActualThemeVariant != variant)
+                            throw new Exception($"Could not switch to {variant} appearance");
+                        foreach (var (width, height) in new[] { (1200d, 900d), (980d, 740d) })
                         {
-                            tabs.SelectedItem=tabs.Items.OfType<TabItem>().Single(t=>(string?)t.Header==header);
-                            Dispatcher.UIThread.RunJobs();
-                            using var frame=window.CaptureRenderedFrame()??throw new Exception("Screen did not render");
-                            if(header=="Borçlar" && size.Item1==1200)frame.Save(Path.Combine(Path.GetTempPath(),"creditbook-desktop.png"));
+                            window.Width = width;
+                            window.Height = height;
+                            foreach (var header in new[] { "Borçlar", "Tahsilat geçmişi", "Müşteri", "Ekstre", "Yakın hesapları" })
+                            {
+                                tabs.SelectedItem = tabs.Items.OfType<TabItem>().Single(t => (string?)t.Header == header);
+                                Dispatcher.UIThread.RunJobs();
+                                using var frame = window.CaptureRenderedFrame() ?? throw new Exception("Screen did not render");
+                                if (header == "Borçlar" && width == 1200)
+                                {
+                                    var screenshot = themeIndex == 0 ? "creditbook-desktop.png" : "creditbook-desktop-dark.png";
+                                    frame.Save(Path.Combine(Path.GetTempPath(), screenshot));
+                                }
+                            }
                         }
                     }
                     tabs.SelectedItem=tabs.Items.OfType<TabItem>().Single(t=>(string?)t.Header=="Müşteri");Dispatcher.UIThread.RunJobs();
@@ -52,7 +86,11 @@ public static class DesktopTests
                 }
                 finally{window.Close();Dispatcher.UIThread.RunJobs();}
             }
-            finally{Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();Directory.Delete(directory,true);}
+            finally
+            {
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+                Directory.Delete(directory, true);
+            }
         });
     }
     private static void Pump(Func<bool> done)

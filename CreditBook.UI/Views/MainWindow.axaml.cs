@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -14,6 +15,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (Application.Current is App app) ThemeSelector.SelectedIndex = (int)app.CurrentAppearance;
         Opened += async (_, _) =>
         {
             if (DataContext is MainWindowViewModel vm) await vm.InitializeAsync();
@@ -24,6 +26,12 @@ public partial class MainWindow : Window
             if (DataContext is MainWindowViewModel vm) await vm.RefreshAsync();
         };
         Closed += (_, _) => _refreshTimer.Stop();
+    }
+
+    private void OnThemeSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (sender is ComboBox { SelectedIndex: >= 0 } selector && Application.Current is App app)
+            app.ChangeAppearance((Appearance)selector.SelectedIndex);
     }
 
     private async void OnBackupClick(object? sender, RoutedEventArgs e)

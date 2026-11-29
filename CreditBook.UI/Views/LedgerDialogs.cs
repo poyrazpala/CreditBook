@@ -20,7 +20,8 @@ internal static class LedgerDialogs
             picker = new DatePicker { SelectedDate = new DateTimeOffset(due.Value) }; panel.Children.Add(picker);
         }
         var reason = new TextBox { PlaceholderText = "İşlem gerekçesi (zorunlu)", AcceptsReturn = true, MinHeight = 80, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
-        var error = new TextBlock { Foreground = Avalonia.Media.Brushes.Firebrick, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        var error = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        error.Classes.Add("error");
         panel.Children.Add(reason); panel.Children.Add(error);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
         var cancel = new Button { Content = "Vazgeç" };cancel.Click += (_,_) => dialog.Close();

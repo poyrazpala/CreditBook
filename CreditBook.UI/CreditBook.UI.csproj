@@ -10,6 +10,7 @@
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
     <ProjectReference Include="../CreditBook.Storage/CreditBook.Storage.csproj" />
+    <InternalsVisibleTo Include="CreditBook.Tests" />
   </ItemGroup>
 
   <ItemGroup>

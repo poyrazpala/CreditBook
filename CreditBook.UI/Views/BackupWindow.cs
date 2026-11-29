@@ -41,8 +41,8 @@ public sealed class BackupWindow : Window
         Title = "Yedekleme ve kurtarma";
         Width = 740; Height = 850; MinWidth = 560; MinHeight = 460;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        _error.Foreground = Brushes.Firebrick;
-        _notice.Foreground = Brushes.ForestGreen;
+        _error.Classes.Add("error");
+        _notice.Classes.Add("success");
         _panel.Children.Add(new TextBlock { Text = "Yedekleme ve kurtarma", FontSize = 23, FontWeight = FontWeight.SemiBold });
         _panel.Children.Add(Paragraph("Yerel kopyalar bilgisayarınızda, Drive kopyaları kurtarma anahtarınızla şifreli tutulur. Otomatik yedekleme uygulama açıkken ve defter değiştiğinde çalışır."));
         _panel.Children.Add(_status);

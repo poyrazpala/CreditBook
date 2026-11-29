@@ -1,0 +1,125 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="PageBrush">#F5F7FB</SolidColorBrush>
+          <SolidColorBrush x:Key="SurfaceBrush">#FFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="SubtleBrush">#F8FAFD</SolidColorBrush>
+          <SolidColorBrush x:Key="InkBrush">#1C2942</SolidColorBrush>
+          <SolidColorBrush x:Key="MutedBrush">#5E6C84</SolidColorBrush>
+          <SolidColorBrush x:Key="LineBrush">#E9EDF4</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentBrush">#3869ED</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentHoverBrush">#2B56CE</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentPressedBrush">#2348AF</SolidColorBrush>
+          <SolidColorBrush x:Key="OnAccentBrush">#FFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentSoftBrush">#EEF3FF</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentLineBrush">#D8E4FF</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentTextBrush">#315FD0</SolidColorBrush>
+          <SolidColorBrush x:Key="ActiveRowBrush">#E6EEFF</SolidColorBrush>
+          <SolidColorBrush x:Key="InputBorderBrush">#DFE6F0</SolidColorBrush>
+          <SolidColorBrush x:Key="SelectionBrush">#CFDEFF</SolidColorBrush>
+          <SolidColorBrush x:Key="SuccessBrush">#237453</SolidColorBrush>
+          <SolidColorBrush x:Key="SuccessSoftBrush">#EEF8F3</SolidColorBrush>
+          <SolidColorBrush x:Key="SuccessTrackBrush">#DBEEE2</SolidColorBrush>
+          <SolidColorBrush x:Key="WarningBrush">#805919</SolidColorBrush>
+          <SolidColorBrush x:Key="WarningSoftBrush">#FFF8EB</SolidColorBrush>
+          <SolidColorBrush x:Key="WarningLineBrush">#F0E1BC</SolidColorBrush>
+          <SolidColorBrush x:Key="DangerBrush">#A1433E</SolidColorBrush>
+          <SolidColorBrush x:Key="DangerSoftBrush">#FFF4F3</SolidColorBrush>
+          <SolidColorBrush x:Key="DangerLineBrush">#F5DEDC</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="PageBrush">#101722</SolidColorBrush>
+          <SolidColorBrush x:Key="SurfaceBrush">#172130</SolidColorBrush>
+          <SolidColorBrush x:Key="SubtleBrush">#1C2839</SolidColorBrush>
+          <SolidColorBrush x:Key="InkBrush">#E6EDF7</SolidColorBrush>
+          <SolidColorBrush x:Key="MutedBrush">#A0AFC5</SolidColorBrush>
+          <SolidColorBrush x:Key="LineBrush">#283549</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentBrush">#7297FF</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentHoverBrush">#8AA8FF</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentPressedBrush">#6389F4</SolidColorBrush>
+          <SolidColorBrush x:Key="OnAccentBrush">#101E39</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentSoftBrush">#233452</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentLineBrush">#374B75</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentTextBrush">#A1BAFF</SolidColorBrush>
+          <SolidColorBrush x:Key="ActiveRowBrush">#2B4064</SolidColorBrush>
+          <SolidColorBrush x:Key="InputBorderBrush">#34445C</SolidColorBrush>
+          <SolidColorBrush x:Key="SelectionBrush">#415B8D</SolidColorBrush>
+          <SolidColorBrush x:Key="SuccessBrush">#79CFB1</SolidColorBrush>
+          <SolidColorBrush x:Key="SuccessSoftBrush">#1C352F</SolidColorBrush>
+          <SolidColorBrush x:Key="SuccessTrackBrush">#294B40</SolidColorBrush>
+          <SolidColorBrush x:Key="WarningBrush">#E5BF79</SolidColorBrush>
+          <SolidColorBrush x:Key="WarningSoftBrush">#342D22</SolidColorBrush>
+          <SolidColorBrush x:Key="WarningLineBrush">#59472D</SolidColorBrush>
+          <SolidColorBrush x:Key="DangerBrush">#FFA9A2</SolidColorBrush>
+          <SolidColorBrush x:Key="DangerSoftBrush">#38252C</SolidColorBrush>
+          <SolidColorBrush x:Key="DangerLineBrush">#654047</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource PageBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+    <Setter Property="FontSize" Value="13"/>
+  </Style>
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="12"/>
+  </Style>
+  <Style Selector="TextBlock.error"><Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/></Style>
+  <Style Selector="TextBlock.success"><Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/></Style>
+  <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/></Style>
+  <Style Selector="TextBlock.section"><Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style Selector="TextBlock.caption"><Setter Property="FontSize" Value="11"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/></Style>
+  <Style Selector="TextBlock.amount"><Setter Property="FontSize" Value="28"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style Selector="Button">
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="MinHeight" Value="38"/>
+    <Setter Property="Padding" Value="14,9"/>
+    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource OnAccentBrush}"/>
+  </Style>
+  <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentPressedBrush}"/><Setter Property="TextElement.Foreground" Value="{DynamicResource OnAccentBrush}"/>
+  </Style>
+  <Style Selector="Button.soft"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentLineBrush}"/><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/></Style>
+  <Style Selector="Button.quiet"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/></Style>
+  <Style Selector="Button.danger"><Setter Property="Background" Value="{DynamicResource DangerSoftBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource DangerLineBrush}"/><Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/></Style>
+  <Style Selector="Button.small"><Setter Property="MinHeight" Value="30"/><Setter Property="Padding" Value="10,6"/><Setter Property="FontSize" Value="12"/></Style>
+  <Style Selector="TextBox">
+    <Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="12,10"/>
+    <Setter Property="CornerRadius" Value="8"/><Setter Property="Background" Value="{DynamicResource SubtleBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}"/><Setter Property="SelectionBrush" Value="{DynamicResource SelectionBrush}"/>
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource MutedBrush}"/>
+  </Style>
+  <Style Selector="CalendarDatePicker">
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource MutedBrush}"/>
+  </Style>
+  <Style Selector="ComboBox"><Setter Property="MinHeight" Value="40"/><Setter Property="CornerRadius" Value="8"/><Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/></Style>
+  <Style Selector="DatePicker"><Setter Property="MinHeight" Value="40"/><Setter Property="CornerRadius" Value="8"/><Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/></Style>
+  <Style Selector="ListBox"><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="0"/></Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="Padding" Value="12"/><Setter Property="Margin" Value="0,0,0,6"/>
+    <Setter Property="CornerRadius" Value="10"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  </Style>
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource AccentLineBrush}"/></Style>
+  <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource SubtleBrush}"/></Style>
+  <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource ActiveRowBrush}"/></Style>
+  <Style Selector="TabItem"><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="Medium"/><Setter Property="Padding" Value="14,10"/></Style>
+</Styles>
