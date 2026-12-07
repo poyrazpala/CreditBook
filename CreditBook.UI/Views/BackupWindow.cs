@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using CreditBook.Storage;
@@ -21,7 +22,7 @@ public sealed class BackupWindow : Window
 {
     private readonly MainWindowViewModel _vm;
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly StackPanel _panel = new() { Spacing = 14, Margin = new Thickness(26) };
+    private readonly StackPanel _panel = new() { Spacing = 12, Margin = new Thickness(24) };
     private readonly TextBlock _status = Paragraph("");
     private readonly TextBlock _error = Paragraph("");
     private readonly TextBlock _notice = Paragraph("");
@@ -43,44 +44,49 @@ public sealed class BackupWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         _error.Classes.Add("error");
         _notice.Classes.Add("success");
-        _panel.Children.Add(new TextBlock { Text = "Yedekleme ve kurtarma", FontSize = 23, FontWeight = FontWeight.SemiBold });
+        _status.Classes.Add("muted");
+        _status.FontSize = 11;
+
+        _panel.Children.Add(new TextBlock { Text = "Yedekleme ve kurtarma", FontSize = 22, FontWeight = FontWeight.SemiBold });
         _panel.Children.Add(Paragraph("Yerel kopyalar bilgisayarınızda, Drive kopyaları kurtarma anahtarınızla şifreli tutulur. Otomatik yedekleme uygulama açıkken ve defter değiştiğinde çalışır."));
-        _panel.Children.Add(_status);
+
+        _panel.Children.Add(Card("Durum", _status));
         _panel.Children.Add(_error);
         _panel.Children.Add(_notice);
 
-        Heading("Yerel yedekler");
-        _panel.Children.Add(_folder);
-        _panel.Children.Add(Buttons(ActionButton("Klasör seç…", ChooseFolderAsync), ActionButton("Şimdi yerel yedek al", LocalBackupAsync)));
-        _panel.Children.Add(Paragraph("Günlük ilk değişiklikten sonra otomatik kopya alınır; otomatik yerel kopyalar 30 gün tutulur. Elle aldığınız kopyalar silinmez."));
+        _panel.Children.Add(Card("Yerel yedekler",
+            _folder,
+            Buttons(ActionButton("Klasör seç…", ChooseFolderAsync), ActionButton("Şimdi yerel yedek al", LocalBackupAsync, primary: true)),
+            Paragraph("Günlük ilk değişiklikten sonra otomatik kopya alınır; otomatik yerel kopyalar 30 gün tutulur. Elle aldığınız kopyalar silinmez.")));
 
-        Heading("Google Drive bağlantısı");
-        _panel.Children.Add(Paragraph("İlk kurulumda Google Cloud projesinde Drive API'yi etkinleştirin ve 'Desktop app' türünde OAuth istemcisi oluşturun. Client ID ve varsa secret değerini aşağıya girin. E-posta adresi yazmak bağlantı kurmaz; Google izni tarayıcıda verilir."));
-        _panel.Children.Add(ActionButton("Google'ın masaüstü OAuth kurulum kılavuzunu aç", () => OpenBrowserAsync(new Uri("https://developers.google.com/identity/protocols/oauth2/native-app#prerequisites"))));
-        Field("Google OAuth Client ID", _clientId);
-        Field("Google OAuth Client secret", _clientSecret);
-        Field("Otomatik Drive aralığı", _interval);
-        _panel.Children.Add(ActionButton("Ayarları kaydet", async () => { await SaveOptionsAsync(); _notice.Text = "Yedekleme ayarları kaydedildi."; }));
+        _panel.Children.Add(Card("Google Drive bağlantısı",
+            Paragraph("İlk kurulumda Google Cloud projesinde Drive API'yi etkinleştirin ve 'Desktop app' türünde OAuth istemcisi oluşturun. Client ID ve varsa secret değerini aşağıya girin. E-posta adresi yazmak bağlantı kurmaz; Google izni tarayıcıda verilir."),
+            ActionButton("Google'ın masaüstü OAuth kurulum kılavuzunu aç", () => OpenBrowserAsync(new Uri("https://developers.google.com/identity/protocols/oauth2/native-app#prerequisites"))),
+            Field("Google OAuth Client ID", _clientId),
+            Field("Google OAuth Client secret", _clientSecret),
+            Field("Otomatik Drive aralığı", _interval),
+            ActionButton("Ayarları kaydet", async () => { await SaveOptionsAsync(); _notice.Text = "Yedekleme ayarları kaydedildi."; }),
+            Buttons(ActionButton("Google hesabını bağla…", ConnectAsync), ActionButton("Bağlantıyı kes", DisconnectAsync, quiet: true)),
+            Paragraph("Bağlanırken açılan tarayıcıda hesabınızı seçip izni verin. İşlemi iptal etmek için bu pencereyi kapatabilirsiniz. CreditBook Yedekleri klasöründeki şifreli kopyalar hesabınızda görünür."),
+            ActionButton("Şimdi Drive'a yedekle", CloudBackupAsync, primary: true)));
 
-        Heading("Kurtarma anahtarı");
-        _panel.Children.Add(Paragraph("İlk bağlantıdan önce anahtar dosyasını oluşturup bu bilgisayar dışında saklayın. Yeni bilgisayarda aynı Google hesabı ve bu anahtar gerekir. Anahtar kaybolursa Drive yedekleri açılamaz."));
-        _panel.Children.Add(ActionButton("Anahtar oluştur / mevcut anahtarı dosyaya aktar…", ExportKeyAsync));
-        Field("Başka cihazdan kurtarma anahtarı", _recoveryKey);
-        _panel.Children.Add(Paragraph("Yapıştırılan anahtar seçtiğiniz Drive yedeğini açmak için kullanılabilir. 'Bu cihaza kaydet' yeni Drive yedekleri için de bu anahtarı kullanır; eski yedekler oluşturuldukları anahtarı gerektirir."));
-        _panel.Children.Add(ActionButton("Anahtarı bu cihaza kaydet", ImportKeyAsync));
-        _panel.Children.Add(_keyAcknowledgment);
-        _panel.Children.Add(Buttons(ActionButton("Google hesabını bağla…", ConnectAsync), ActionButton("Bağlantıyı kes", DisconnectAsync)));
-        _panel.Children.Add(Paragraph("Bağlanırken açılan tarayıcıda hesabınızı seçip izni verin. İşlemi iptal etmek için bu pencereyi kapatabilirsiniz. CreditBook Yedekleri klasöründeki şifreli kopyalar hesabınızda görünür."));
-        _panel.Children.Add(ActionButton("Şimdi Drive'a yedekle", CloudBackupAsync));
+        _panel.Children.Add(Card("Kurtarma anahtarı",
+            Paragraph("İlk bağlantıdan önce anahtar dosyasını oluşturup bu bilgisayar dışında saklayın. Yeni bilgisayarda aynı Google hesabı ve bu anahtar gerekir. Anahtar kaybolursa Drive yedekleri açılamaz."),
+            ActionButton("Anahtar oluştur / mevcut anahtarı dosyaya aktar…", ExportKeyAsync),
+            Field("Başka cihazdan kurtarma anahtarı", _recoveryKey),
+            Paragraph("Yapıştırılan anahtar seçtiğiniz Drive yedeğini açmak için kullanılabilir. 'Bu cihaza kaydet' yeni Drive yedekleri için de bu anahtarı kullanır; eski yedekler oluşturuldukları anahtarı gerektirir."),
+            ActionButton("Anahtarı bu cihaza kaydet", ImportKeyAsync),
+            _keyAcknowledgment));
 
-        Heading("Defteri geri yükle");
-        _panel.Children.Add(Paragraph("Geri yükleme mevcut defterin tamamını değiştirir. Önce yedek doğrulanır ve içeriği gösterilir; yalnız onayınızdan sonra değiştirilir. Mevcut defterin güvenlik kopyası korunur."));
-        _panel.Children.Add(ActionButton("Yerel yedek seç ve incele…", RestoreLocalAsync));
-        _panel.Children.Add(ActionButton("Drive yedeklerini listele", ListCloudAsync));
-        _panel.Children.Add(_cloudBackups);
-        _panel.Children.Add(ActionButton("Seçili Drive yedeğini indir ve incele…", RestoreCloudAsync));
+        _panel.Children.Add(Card("Defteri geri yükle",
+            Paragraph("Geri yükleme mevcut defterin tamamını değiştirir. Önce yedek doğrulanır ve içeriği gösterilir; yalnız onayınızdan sonra değiştirilir. Mevcut defterin güvenlik kopyası korunur."),
+            ActionButton("Yerel yedek seç ve incele…", RestoreLocalAsync),
+            ActionButton("Drive yedeklerini listele", ListCloudAsync),
+            _cloudBackups,
+            ActionButton("Seçili Drive yedeğini indir ve incele…", RestoreCloudAsync)));
 
-        var close = new Button { Content = "Kapat", HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(20, 10) };
+        var close = new Button { Content = "Kapat", HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(24, 4, 24, 18) };
+        close.Classes.Add("primary");
         close.Click += (_, _) => Close();
         var layout = new DockPanel();
         DockPanel.SetDock(close, Dock.Bottom);
@@ -98,18 +104,49 @@ public sealed class BackupWindow : Window
         Closed += (_, _) => { _lifetime.Cancel(); _clientSecret.Text = ""; _recoveryKey.Text = ""; };
     }
 
-    private void Heading(string text) => _panel.Children.Add(new TextBlock { Text = text, FontSize = 17, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 14, 0, 0) });
-    private void Field(string label, Control field) { _panel.Children.Add(new TextBlock { Text = label }); _panel.Children.Add(field); }
-    private static TextBlock Paragraph(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
+    private static Border Card(string title, params Control[] children)
+    {
+        var stack = new StackPanel { Spacing = 9 };
+        stack.Children.Add(new TextBlock { Text = title, FontSize = 14, FontWeight = FontWeight.SemiBold });
+        foreach (var child in children) stack.Children.Add(child);
+        var card = new Border
+        {
+            CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1),
+            Padding = new Thickness(16, 14), Child = stack
+        };
+        card.Bind(Border.BackgroundProperty, new DynamicResourceExtension("SurfaceBrush"));
+        card.Bind(Border.BorderBrushProperty, new DynamicResourceExtension("LineBrush"));
+        return card;
+    }
+
+    private static Control Field(string label, Control field)
+    {
+        var stack = new StackPanel { Spacing = 4 };
+        stack.Children.Add(new TextBlock { Text = label, FontSize = 11, Classes = { "caption" } });
+        stack.Children.Add(field);
+        return stack;
+    }
+
+    private static TextBlock Paragraph(string text)
+    {
+        var paragraph = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 11 };
+        paragraph.Classes.Add("caption");
+        return paragraph;
+    }
+
     private static WrapPanel Buttons(params Control[] controls)
     {
         var panel = new WrapPanel { Orientation = Orientation.Horizontal };
         foreach (var control in controls) { control.Margin = new Thickness(0, 0, 8, 6); panel.Children.Add(control); }
         return panel;
     }
-    private Button ActionButton(string text, Func<Task> action)
+
+    private Button ActionButton(string text, Func<Task> action, bool primary = false, bool quiet = false)
     {
         var button = new Button { Content = text, HorizontalAlignment = HorizontalAlignment.Left };
+        if (primary) button.Classes.Add("primary");
+        else if (quiet) button.Classes.Add("quiet");
+        else button.Classes.Add("soft");
         button.Click += async (_, _) => await RunAsync(action);
         return button;
     }

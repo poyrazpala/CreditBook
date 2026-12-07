@@ -16,6 +16,23 @@ public sealed class DebtItemViewModel(DebtSummary debt)
     public bool CanSettle => debt.Outstanding > 0;
     public bool CanVoid => debt.CanVoid;
     public string Status => debt.IsVoided ? "İptal" : debt.Outstanding == 0 ? "Kapandı" : IsOverdue ? "Gecikmiş" : "Açık";
+    public bool IsOpen => Outstanding > 0 && !IsOverdue;
+    public bool IsPaid => Status == "Kapandı";
+    public bool IsVoided => Status == "İptal";
+
+    /// <summary>Live due-date wording for open debts; paid and voided rows stay quiet.</summary>
+    public string DueCountdownText
+    {
+        get
+        {
+            if (Outstanding <= 0 || IsVoided) return "";
+            var days = (DueDate.Date - DateTime.Today).Days;
+            return days < 0 ? $"{Math.Abs(days)} gün gecikti" : days == 0 ? "Bugün vade" : $"{days} gün kaldı";
+        }
+    }
+
+    public bool HasPartialPayment => Amount > 0 && Outstanding > 0 && Outstanding < Amount;
+    public double PaidPercent => Amount <= 0 ? 0 : (double)Math.Clamp((Amount - Outstanding) / Amount * 100m, 0m, 100m);
 }
 public sealed class PaymentItemViewModel(PaymentSummary payment)
 {

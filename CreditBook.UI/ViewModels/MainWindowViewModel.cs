@@ -24,6 +24,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public ObservableCollection<DebtItemViewModel> Debts { get; } = new();
     public ObservableCollection<PaymentItemViewModel> Payments { get; } = new();
     public ObservableCollection<string> Notifications { get; } = new();
+    public ObservableCollection<OverdueSummary> OverdueItems { get; } = new();
 
     [ObservableProperty] private CustomerSummary? selectedCustomer;
     [ObservableProperty] private CustomerSummary? selectedRelativeToAdd;
@@ -41,7 +42,24 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanEdit))] private bool isBusy;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanEdit))] private bool isReady;
     [ObservableProperty] private bool isNotificationPanelOpen;
+
+    // Calm-ledger micro summaries and quick UI state.
+    [ObservableProperty] private decimal totalReceivables;
+    [ObservableProperty] private decimal totalOverdueAmount;
+    [ObservableProperty] private int allCustomerCount;
+    [ObservableProperty] private int indebtedCustomerCount;
+    [ObservableProperty] private int overdueCustomerCount;
+    [ObservableProperty] private string customerQuickFilter = "Tümü";
+    [ObservableProperty] private bool isAddCustomerOpen;
+    [ObservableProperty] private bool isPaymentMode = true;
+    [ObservableProperty] private bool isDateFilterOpen;
+    [ObservableProperty] private HashSet<string> overdueCustomerNames = new(StringComparer.CurrentCultureIgnoreCase);
+    [ObservableProperty] private int overdueVersion;
+
     public bool CanEdit => !IsBusy && IsReady;
+    public bool IsDebtMode => !IsPaymentMode;
+    public bool HasSelectedCustomer => SelectedCustomer is not null;
+    public string RelativesSummaryText => Relatives.Count == 0 ? "Yakın hesap bağlı değil" : $"{Relatives.Count} yakın hesap";
     public bool SelectedCustomerHasLowScore => SelectedCustomer is { Score: < 50 };
     public int NotificationCount => Notifications.Count;
 
@@ -52,8 +70,11 @@ public partial class MainWindowViewModel : ViewModelBase
     public Task InitializeAsync() => RefreshAsync();
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnCustomerQuickFilterChanged(string value) => ApplyFilter();
+    partial void OnIsPaymentModeChanged(bool value) => OnPropertyChanged(nameof(IsDebtMode));
     partial void OnSelectedCustomerChanged(CustomerSummary? value)
     {
+        OnPropertyChanged(nameof(HasSelectedCustomer));
         if (!_loadingSelection && !IsBusy)
         {
             ApplyAccount(null);
@@ -69,7 +90,14 @@ public partial class MainWindowViewModel : ViewModelBase
             var id = SelectedCustomer?.Id;
             Customers.Clear();
             var text = SearchText.Trim();
-            var filtered = _allCustomers.Where(c => text.Length == 0
+            IEnumerable<CustomerSummary> filtered = _allCustomers;
+            filtered = CustomerQuickFilter switch
+            {
+                "Borçlu" => filtered.Where(c => c.Balance > 0),
+                "Geciken" => filtered.Where(c => OverdueCustomerNames.Contains(c.Name)),
+                _ => filtered
+            };
+            filtered = filtered.Where(c => text.Length == 0
                 || c.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
                 || (c.Phone?.Contains(text) ?? false));
             filtered = CustomerSort == "Bakiye (yüksekten)" ? filtered.OrderByDescending(c => c.Balance).ThenBy(c => c.Name)
@@ -108,6 +136,24 @@ public partial class MainWindowViewModel : ViewModelBase
             return (customers, account: id.HasValue ? _ledger.GetAccount(id.Value) : null, overdue: _ledger.GetOverdue());
         });
         _allCustomers = state.customers.ToList();
+
+        // Refresh the calm-ledger summaries before the list filter so "Geciken" is accurate.
+        Notifications.Clear();
+        OverdueItems.Clear();
+        foreach (var n in state.overdue)
+        {
+            Notifications.Add($"{n.CustomerName}: {n.Outstanding:N2} ₺ kalan borcun vadesi geçti (borç: {n.Date:dd.MM.yyyy}).");
+            OverdueItems.Add(n);
+        }
+        OverdueCustomerNames = state.overdue.Select(n => n.CustomerName).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        OverdueVersion++;
+        TotalReceivables = _allCustomers.Sum(c => c.Balance);
+        TotalOverdueAmount = state.overdue.Sum(n => n.Outstanding);
+        AllCustomerCount = _allCustomers.Count;
+        IndebtedCustomerCount = _allCustomers.Count(c => c.Balance > 0);
+        OverdueCustomerCount = OverdueCustomerNames.Count;
+        OnPropertyChanged(nameof(NotificationCount));
+
         _loadingSelection = true;
         try
         {
@@ -116,10 +162,6 @@ public partial class MainWindowViewModel : ViewModelBase
             ApplyAccount(SelectedCustomer is null ? null : state.account);
         }
         finally { _loadingSelection = false; }
-        Notifications.Clear();
-        foreach (var n in state.overdue)
-            Notifications.Add($"{n.CustomerName}: {n.Outstanding:N2} ₺ kalan borcun vadesi geçti (borç: {n.Date:dd.MM.yyyy}).");
-        OnPropertyChanged(nameof(NotificationCount));
     }
 
     private void ApplyAccount(AccountSummary? account)
@@ -144,6 +186,8 @@ public partial class MainWindowViewModel : ViewModelBase
         ApplyCustomerEditor(account?.Customer);
         SelectedRelativeToAdd = null;
         OnPropertyChanged(nameof(SelectedCustomerHasLowScore));
+        OnPropertyChanged(nameof(RelativesSummaryText));
+        OnPropertyChanged(nameof(HasSelectedCustomer));
     }
 
     private async Task MutateAsync(Action<Ledger> action, Action? onSuccess = null)
@@ -180,7 +224,10 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] private Task AddCustomerAsync()
     {
         var name = NewCustomerName; var phone = NewCustomerPhone;
-        return MutateAsync(l => l.AddCustomer(name, phone), () => { NewCustomerName = ""; NewCustomerPhone = ""; });
+        return MutateAsync(l => l.AddCustomer(name, phone), () =>
+        {
+            NewCustomerName = ""; NewCustomerPhone = ""; IsAddCustomerOpen = false;
+        });
     }
     [RelayCommand] private Task ArchiveCustomerAsync(CustomerSummary? customer) => customer is null
         ? Task.CompletedTask : MutateAsync(l => l.ArchiveCustomer(customer.Id));
@@ -212,4 +259,50 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] private Task ReversePaymentAsync(PaymentItemViewModel? item) => item is null ? Task.CompletedTask : MutateAsync(l => l.ReversePayment(item.Id, OperationReason), () => OperationReason = "");
     [RelayCommand] private void ToggleNotificationPanel() => IsNotificationPanelOpen = !IsNotificationPanelOpen;
     public Task BackupAsync(string destination) => MutateAsync(l => l.Backup(destination), () => InfoMessage = "Yedek alındı: " + destination);
+
+    // Quick sidebar and command-strip actions.
+    [RelayCommand] private void SetCustomerQuickFilter(string? filter)
+    {
+        if (!string.IsNullOrWhiteSpace(filter)) CustomerQuickFilter = filter;
+    }
+
+    [RelayCommand] private void SetPaymentMode() => IsPaymentMode = true;
+    [RelayCommand] private void SetDebtMode() => IsPaymentMode = false;
+    [RelayCommand] private void ToggleDateFilter() => IsDateFilterOpen = !IsDateFilterOpen;
+    [RelayCommand] private void ToggleAddCustomer() => IsAddCustomerOpen = !IsAddCustomerOpen;
+    [RelayCommand] private void CancelAddCustomer()
+    {
+        IsAddCustomerOpen = false; NewCustomerName = ""; NewCustomerPhone = "";
+    }
+
+    [RelayCommand] private void SetDebtFilter(string? filter)
+    {
+        if (!string.IsNullOrWhiteSpace(filter)) DebtFilter = filter;
+    }
+
+    [RelayCommand] private void FillFullBalance()
+    {
+        var culture = CultureInfo.GetCultureInfo("tr-TR");
+        NewPaymentAmount = TotalDebtOfSelectedCustomer.ToString("F2", culture).Replace(".", "");
+    }
+
+    [RelayCommand] private void AddQuickAmount(string? delta)
+    {
+        var culture = CultureInfo.GetCultureInfo("tr-TR");
+        var current = decimal.TryParse(NewPaymentAmount.Trim(),
+            NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, culture, out var parsed) ? parsed : 0m;
+        if (decimal.TryParse(delta, NumberStyles.Number, CultureInfo.InvariantCulture, out var increment))
+            NewPaymentAmount = (current + increment).ToString("F2", culture).Replace(".", "");
+    }
+
+    [RelayCommand] private void SelectCustomerByName(string? customerName)
+    {
+        if (string.IsNullOrWhiteSpace(customerName)) return;
+        IsNotificationPanelOpen = false;
+        if (!string.Equals(CustomerQuickFilter, "Tümü", StringComparison.Ordinal)) CustomerQuickFilter = "Tümü";
+        if (SearchText.Length > 0) SearchText = "";
+        var match = Customers.FirstOrDefault(c => string.Equals(c.Name, customerName, StringComparison.CurrentCultureIgnoreCase))
+            ?? _allCustomers.FirstOrDefault(c => string.Equals(c.Name, customerName, StringComparison.CurrentCultureIgnoreCase));
+        if (match is not null) SelectedCustomer = Customers.FirstOrDefault(c => c.Id == match.Id) ?? match;
+    }
 }

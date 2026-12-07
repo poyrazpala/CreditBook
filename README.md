@@ -1,118 +1,153 @@
 # CreditBook
 
-Küçük işletmeler için çevrimdışı müşteri, borç ve tahsilat defteri.
-.NET 10 + Avalonia masaüstü uygulaması; SQLite üzerinde yerel veri tutar.
+Offline customer, debt, and collection ledger for small businesses.
+A .NET 10 + Avalonia desktop application that keeps its data locally in SQLite.
 
-## Çalıştırma
+## Running
 
-.NET 10 SDK gerekir.
+The .NET 10 SDK is required.
 
 ```sh
 dotnet restore CreditBook.slnx
 dotnet run --project CreditBook.UI
 ```
 
-Veritabanı, işletim sisteminin ApplicationData klasöründe
-`CreditBook/creditbook.db` dosyasındadır. Geliştirmede farklı bir dosya kullanmak için
-`CREDITBOOK_DB_PATH=/tam/yol/test.db` ortam değişkenini ayarlayın.
+The database is stored in the operating system's ApplicationData folder as
+`CreditBook/creditbook.db`. To use a different file during development, set the
+`CREDITBOOK_DB_PATH=/full/path/test.db` environment variable.
 
-## Mimari
+## Architecture
 
 ```mermaid
 flowchart LR
-    UI["Avalonia / ViewModels"] --> Storage["Ledger / SQLite işlemleri"]
-    UI --> Core["Hesap özetleri"]
+    UI["Avalonia / ViewModels"] --> Storage["Ledger / SQLite operations"]
+    UI --> Core["Account summaries"]
     Storage --> Core
     Storage --> DB[(SQLite)]
 ```
 
-- `CreditBook.Core`: modeller, ödeme dağıtımı, doğrulama ve geçmişten hesaplanan puan.
-  Avalonia ve EF Core bağımlılığı yoktur.
-- `CreditBook.Storage`: işlem başına DbContext, atomik tahsilat, hesap sorguları,
-  EF migrations ve SQLite backup. UI'ya takip edilen EF nesneleri vermez.
-- `CreditBook.UI`: ekran durumu ve komutlar; Ledger kurucu üzerinden verilir.
-  Veritabanı işlemleri arka planda yürür. Zamanlayıcı pencereyle başlayıp kapanır.
-- `CreditBook.Tests`: gerçek geçici SQLite dosyaları ve ViewModel akışlarıyla
-  doğrulama yapan yürütülebilir test projesi. Avalonia Headless ile ekran bağları da sınanır.
+- `CreditBook.Core`: models, payment allocation, validation, and the score calculated from history.
+  It has no dependency on Avalonia or EF Core.
+- `CreditBook.Storage`: one DbContext per operation, atomic payment posting, account queries,
+  EF migrations, and SQLite backup. It does not hand tracked EF entities to the UI.
+- `CreditBook.UI`: screen state and commands; the ledger is provided through the constructor.
+  Database operations run in the background. The refresh timer starts with the window and stops
+  when it closes.
+- `CreditBook.Tests`: an executable test project that verifies behavior against real temporary
+  SQLite files and ViewModel flows. Screen bindings are also exercised with Avalonia Headless.
 
-## Hesap kuralları
+## Desktop UI
 
-- Borcun ilk tutarı sabittir. Tahsilatlar ve borçlara dağılımları ayrı tutulur.
-- Hesap üzerinden tahsilat, tarih ve kayıt numarası sırasıyla en eski açık borçtan düşer.
-  Borç satırındaki Kapat işlemi yalnızca o borcun kalanını tahsil eder.
-- Fazla tahsilat ve ikiden fazla ondalık basamak reddedilir. Tutar girişinde
-  Türkçe biçim kullanılır: `125,50`. Birim ₺.
-- Kapatılan borçlar geçmişte kalır. Yanlış tahsilat geri alınabilir;
-  geri alınan kayıt ve dağılımları silinmez, bakiyeye katkısı kaldırılır.
-- Tahsilat geçmişi olmayan açık borç iptal edilebilir; kayıt silinmez.
-  İşlem geçmişi olan müşteriler kaldırılamaz.
-- Müşteri adı, telefonu ve notu Müşteri sekmesinde düzenlenebilir; hesap kimliği ve hareketler korunur.
-- Borç iptali ve tahsilatı geri alma gerekçe ister. Tahsilat geçmişinde borçlara dağılım görülür.
-- Kişisel borç listesi kişiye aittir. Aile toplamı, kişi ve doğrudan bağlı
-  yakınların ayrı hesaplarının toplamıdır; dolaylı akrabalık zinciri dahil değildir.
-- Her borcun vadesi vardır; varsayılan borç tarihinden 30 gün sonrasıdır. Vade günü boyunca
-  gecikme sayılmaz. Vade gerekçeyle değiştirilebilir; eski/yeni vade ve işlem zamanı korunur.
-  Bildirimler açık borçlardan
-  yeniden üretilir. Uygulama kapanınca kalıcı olarak kaybolmaz.
-- Puan başlangıcı 100; açık gecikme -10, geç kapanan borç -25, zamanında kapanan
-  borç +5. Toplam 0–100 aralığına alınır. Eski kapalı borçlarda ödeme tarihi
-  bilinmediğinden puan etkisi hesaplanmaz. Tekrar Kapat puanı değiştirmez.
+The desktop app uses the calm, editorial **Sakin Defter** ("Calm Ledger") interface: quiet
+surfaces, hairline borders, generous spacing, and a restrained green accent. The application
+UI itself remains Turkish.
 
-## Veritabanı geçişi ve yedek
+- **Themes:** a persistent three-way selector for Light, Dark, and System. The choice is saved in
+  the user's ApplicationData folder and restored on the next launch; System follows the
+  operating system's appearance.
+- **Customer sidebar:** a business-wide receivable/overdue micro-summary, search with sorting,
+  quick filters (All / Indebted / Overdue) with live counts, monogram avatars with overdue
+  indicators, and an expandable inline New Customer drawer.
+- **Account workspace:** balance, family-total, and payment-score summary cards above a unified
+  Quick Command Strip. The strip switches between Collection, with one-click quick amount chips
+  (full balance, +100 ₺, +500 ₺, +1.000 ₺), and New Debt entry with amount, optional description,
+  debt date, and due date.
+- **Navigation and ledger views:** Ctrl+K on Windows/Linux or ⌘K on macOS focuses quick customer
+  search. Underline tabs separate Debts, Collection history, Customer, Statement, and Related
+  accounts. Debt lists use pill filters with a collapsible date-range filter, and each row shows
+  a live due-date countdown badge and a partial-payment progress bar.
+- **Backup / Google Drive:** a card-organized settings and recovery window for local backups,
+  the Google Drive connection, recovery-key handling, and restore.
 
-Yeni veritabanlarında ve mevcut migration geçmişi olan dosyalarda EF migrations
-uygulanır. Önceki EnsureCreated sürümünün tam olarak tanınan şemasında önce
-`creditbook.db.before-ledger-<id>.bak` SQLite yedeği alınır; eski migration'lar
-başlangıç kabul edilir ve yeni tablolar eklenir. Tanınmayan şemaya dokunulmaz.
-Geçmiş sürümün sildiği ödemeler veya değiştirdiği ilk tutarlar yeniden üretilemez.
+## Account rules
 
-Yedek al düğmesi, açık veritabanını SQLite backup işlemiyle tutarlı bir dosyaya
-kopyalar. Üzerine yazma reddedilir. **Yedek / Drive** penceresinden yerel klasör,
-Google hesabı, kurtarma anahtarı ve geri yükleme yönetilir.
+- The original amount of a debt is fixed. Payments and their allocations to debts are recorded separately.
+- A payment made against the account is applied to the oldest open debt by date and record number.
+  The Close action on a debt row collects only that debt's remaining balance.
+- Overpayments and more than two decimal places are rejected. Amounts are entered in Turkish
+  format: `125,50`. The unit is ₺.
+- Closed debts remain in history. An incorrect payment can be reversed; the reversed record and
+  its allocations are not deleted, but their contribution to the balance is removed.
+- An open debt with no payment history can be voided; the record is not deleted.
+  Customers with transaction history cannot be removed.
+- A customer's name, phone, and note can be edited on the Customer tab; the account identity and
+  its transactions are preserved.
+- Voiding a debt and reversing a payment require a reason. The payment history shows how each
+  payment was allocated to debts.
+- A person's personal debt list belongs to that person. The family total is the sum of the
+  separate accounts of the person and their directly linked relatives; an indirect chain of
+  kinship is not included.
+- Every debt has a due date, which defaults to 30 days after the debt date. The due day itself is
+  not counted as late. The due date can be changed with a reason; the old and new due dates and
+  the time of the change are preserved. Notifications are regenerated from open debts and are not
+  lost permanently when the app closes.
+- The score starts at 100: each overdue open debt is −10, a debt closed late is −25, and a debt
+  closed on time is +5. The total is clamped to the 0–100 range. For old closed debts the payment
+  date is unknown, so no score impact is calculated. Settling a debt again does not change the score.
 
-- Günlük ilk değişiklikten sonra yerel otomatik yedek alınır; 30 gün korunur. Aynı disk üzerindeki kopya disk kaybını karşılamaz.
-- Google Drive'a varsayılan **3 saatte bir**, isteğe göre **2 saatte bir**, değişiklik varsa şifreli yedek gönderilir.
-  Uygulama açık olmalıdır. İnternet kesilirse gönderim bekler; kayıt girişi devam eder.
-- Drive başarı zamanı yalnız yükleme doğrulanınca ilerler. Son 48 saat sık kopyalar;
-  ardından 30 günlük, 12 haftalık ve 12 aylık örnekler saklanır. Elle yedekler temizlenmez.
-- Kurtarma anahtarı ve Google erişim bilgileri işletim sisteminin güvenli kasasında tutulur.
-  Anahtarı bilgisayar dışında saklayın; Google hesabına erişim tek başına yedeği açmaz.
-- Geri yükleme önce ayrı kopyada şema/bütünlük kontrolü yapar ve mevcut defterin güvenlik
-  yedeğini alır; onaydan sonra defterin tamamını değiştirir. Kayıt birleştirme yapılmaz.
-- Aynı defteri iki masaüstü oturumu eşzamanlı düzenleyemez. Drive, yedekleme/kurtarma içindir.
+## Database migration and backup
 
-Google Cloud Desktop OAuth istemcisi oluşturulması ve tarayıcıda işletmenin hesabıyla izin
-verilmesi gerekir. Kurulum ve yeni bilgisayardan kurtarma: [Google Drive kılavuzu](docs/google-drive-setup.md).
-Gerçek hesap yetkilendirmesi yapılmadan canlı Drive yüklemesi doğrulanmış sayılmaz.
+EF migrations are applied to new databases and to files that already have a migration history.
+For the exactly recognized schema of the earlier EnsureCreated version, a SQLite backup named
+`creditbook.db.before-ledger-<id>.bak` is taken first; the old migrations are accepted as a
+baseline and the new tables are added. An unrecognized schema is left untouched. Payments deleted
+or original amounts changed by an older version cannot be reconstructed.
 
-## Ekstre ve filtreler
+The Backup button copies the open database to a consistent file using SQLite's backup operation.
+Overwriting is refused. The **Backup / Drive** window manages the local folder, Google account,
+recovery key, and restore.
 
-Borç listesinde durum/tarih filtreleri ve tarih, vade, tutar sıralaması bulunur.
-Müşteri listesi ada veya bakiyeye göre sıralanır. Filtreler toplam bakiyeyi değiştirmez.
+- A local automatic backup is taken after the first change of the day and kept for 30 days.
+  A copy on the same disk does not protect against disk loss.
+- Encrypted backups are sent to Google Drive every **3 hours** by default, or every **2 hours**
+  if configured, when there are changes. The app must be open. If the internet drops, the upload
+  waits; recording entries continues.
+- The Drive success time advances only after an upload is verified. The last 48 hours are kept
+  densely; after that, 30 daily, 12 weekly, and 12 monthly samples are retained. Manual backups
+  are never pruned.
+- The recovery key and Google credentials are kept in the operating system's secure vault.
+  Store the key off the computer; access to the Google account alone will not decrypt the backup.
+- Restore first validates the schema and integrity on a separate copy and takes a safety backup
+  of the current ledger; only after confirmation does it replace the entire ledger. Records are
+  never merged.
+- Two desktop sessions cannot edit the same ledger at the same time. Drive is for backup and
+  recovery only.
 
-Ekstre sekmesinde başlangıç/bitiş günleri dahil dönem seçilir. CSV ve PDF aynı hesaplanmış
-hareketleri, dönem başı/kapanış bakiyesini gösterir. Yazdır / PDF aç, kaydedilen PDF'yi sistem
-görüntüleyicisinde açar; oradan yazdırılır. Türkçe karakterler ve ₺ için açık lisanslı Noto Sans gömülür.
+You must create a Google Cloud Desktop OAuth client and grant access in the browser with the
+business's account. Setup and recovery from a new computer:
+[Google Drive guide](docs/google-drive-setup.md).
+Live Drive upload is not considered verified until real account authorization has been performed.
 
-Geri alınan tahsilat ilk tarihte korunur; geri alma tarihinde ters hareket ve gerekçe görünür.
-İptaller de iptal tarihinde işlenir. Eski kapalı/iptal borçların ödeme/iptal tarihi bilinmiyorsa
-bu kayıtlar dönem hareketlerine alınmaz ve ekstrede geçmiş bakiyelerin eksik olabileceği belirtilir.
-Mevcut borçlar migration sırasında borç tarihi +30 gün vadesiyle taşınır.
+## Statements and filters
 
-## Doğrulama
+The debt list offers status and date filters plus sorting by date, due date, or amount.
+The customer list sorts by name or balance. Filters do not change the total balance.
+
+On the Statement tab, a period is selected with inclusive start and end dates. CSV and PDF show
+the same calculated transactions and the opening/closing balance for the period. Print / Open
+PDF opens the saved PDF in the system viewer, from which it can be printed. The openly licensed
+Noto Sans font is embedded for Turkish characters and ₺.
+
+A reversed payment remains at its original date; on the reversal date an offsetting entry and
+the reason appear. Voids are recorded on their void date as well. If the payment/void date of an
+old closed or voided debt is unknown, those records are excluded from the period's transactions,
+and the statement notes that historical balances may be incomplete. Existing debts are migrated
+with a due date of 30 days after the debt date.
+
+## Verification
 
 ```sh
 dotnet build CreditBook.slnx
 dotnet run --project CreditBook.Tests
 ```
 
-Testler kullanıcı veritabanına erişmez; geçici dosyalarda çalışır. Başarısızlıkta
-sıfırdan farklı çıkış kodu döner. Paket erişimi kısıtlı ortamlarda `-m:1` ve
-`--disable-build-servers` ile derleme yapılabilir.
+Tests never touch the user's database; they run on temporary files. A failure returns a non-zero
+exit code. In environments with restricted package access, build with `-m:1` and
+`--disable-build-servers`.
 
-## Sonraki aşama
+## Next phase
 
-Telefon erişimi henüz uygulanmadı. Hedef, bilgisayarda çevrimdışı kayıt ve
-kimlik doğrulamalı bir sunucu üzerinden telefonda salt okunur son senkronize
-hesap görüntüsü; son senkronizasyon saati görünür olacak. Sunucu, oturum yönetimi,
-senkronizasyon ve kapsamlı görsel yenileme ayrı aşamalardır.
+Phone access has not been implemented yet. The goal is offline recording on the desktop plus a
+read-only, last-synced account snapshot on the phone through an authenticated server, with the
+last synchronization time visible. The server, session management, and synchronization are
+separate phases.

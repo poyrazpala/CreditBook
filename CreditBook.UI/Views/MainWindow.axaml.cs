@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -27,6 +28,35 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) => _refreshTimer.Stop();
     }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled) return;
+
+        // Ctrl+K on Windows/Linux, ⌘K on macOS.
+        if (e.Key == Key.K && (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta)))
+        {
+            FocusSearch();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Escape && DataContext is MainWindowViewModel vm)
+        {
+            if (vm.IsAddCustomerOpen) vm.IsAddCustomerOpen = false;
+            else if (vm.IsNotificationPanelOpen) vm.IsNotificationPanelOpen = false;
+            else return;
+            e.Handled = true;
+        }
+    }
+
+    private void FocusSearch()
+    {
+        CustomerSearchBox.Focus();
+        CustomerSearchBox.SelectAll();
+    }
+
+    private void OnSearchShortcutClick(object? sender, RoutedEventArgs e) => FocusSearch();
 
     private void OnThemeSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
