@@ -5,6 +5,7 @@
         xmlns:core="clr-namespace:CreditBook.Core;assembly=CreditBook.Core"
         xmlns:uc="using:CreditBook.UI.Converters"
         x:Class="CreditBook.UI.Views.MainWindow" x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/creditbook.ico"
         Title="CreditBook — Müşteri hesapları" Width="1200" Height="900" MinWidth="980" MinHeight="740">
   <Window.Resources>
     <uc:InitialsConverter x:Key="InitialsConverter"/>
