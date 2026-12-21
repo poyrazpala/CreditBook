@@ -4,6 +4,7 @@
 .idea/
 .DS_Store
 .superpowers/
+/docs/superpowers/
 *.user
 *.suo
 *.db
@@ -20,8 +21,7 @@
 creditbook.theme
 Yedekler/
 *.app/
-/output/imagegen/CreditBook.iconset/
-/output/imagegen/installed-app-backup/
+/output/
 .env
 .env.*
 !.env.example
