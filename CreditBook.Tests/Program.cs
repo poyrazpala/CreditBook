@@ -196,7 +196,9 @@ Test("Default entry dates follow the calendar overnight and keep chosen dates", 
 });
 ExportTests.Run(Test);
 BackupTests.Run(Test);
+PhoneTests.Run(Test);
 DesktopTests.Run(Test);
+PhoneTests.RunWindow(Test);
 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 Directory.Delete(folder,true);
 Console.WriteLine($"Failures: {failures}");

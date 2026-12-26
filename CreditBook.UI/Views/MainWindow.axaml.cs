@@ -24,7 +24,7 @@ public partial class MainWindow : Window
         };
         _refreshTimer.Tick += async (_, _) =>
         {
-            if (DataContext is MainWindowViewModel vm) await vm.RefreshAsync();
+            if (DataContext is MainWindowViewModel vm) await vm.RefreshInBackgroundAsync();
         };
         Closed += (_, _) => _refreshTimer.Stop();
     }

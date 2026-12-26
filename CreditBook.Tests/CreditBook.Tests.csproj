@@ -9,6 +9,10 @@
     <PackageReference Include="Avalonia.Headless" Version="12.0.5" />
     <ProjectReference Include="../CreditBook.Core/CreditBook.Core.csproj" />
     <ProjectReference Include="../CreditBook.Storage/CreditBook.Storage.csproj" />
+    <ProjectReference Include="../CreditBook.Phone/CreditBook.Phone.csproj" />
     <ProjectReference Include="../CreditBook.UI/CreditBook.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="PhonePageTest.js" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

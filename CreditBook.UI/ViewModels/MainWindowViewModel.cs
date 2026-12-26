@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using CreditBook.Phone;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CreditBook.Core;
@@ -67,8 +68,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public MainWindowViewModel(Ledger ledger) : this(() => ledger, false) { }
     public MainWindowViewModel(Func<Ledger> createLedger, bool enableBackups = true,
-        Func<Ledger, CreditBook.Storage.Backup.BackupService>? backupFactory = null)
-    { _createLedger = createLedger; _enableBackups = enableBackups; _backupFactory = backupFactory; }
+        Func<Ledger, CreditBook.Storage.Backup.BackupService>? backupFactory = null,
+        Func<Ledger, PhoneServer>? phoneFactory = null)
+    { _createLedger = createLedger; _enableBackups = enableBackups; _backupFactory = backupFactory; _phoneFactory = phoneFactory; }
     public Task InitializeAsync() => RefreshAsync();
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
@@ -130,53 +132,71 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         if (IsBusy) return;
         IsBusy = true;
+        // A running background load finishes first and, seeing IsBusy, shows nothing.
+        await WaitForBackgroundRefreshAsync();
         ErrorMessage = "";
         RollEntryDates(DateTime.Today);
         try { await LoadAsync(SelectedCustomer?.Id); IsReady = true; ScheduleBackup(); }
-        catch (Exception ex)
-        {
-            IsReady = false;
-            ApplyAccount(null);
-            ErrorMessage = "Kayıtlar yüklenemedi. Yenile ile tekrar deneyin: " + ex.Message;
-        }
+        catch (Exception ex) { ShowLoadFailure(ex); }
         finally { IsBusy = false; }
+        if (IsReady && !_phoneStartAttempted) await StartPhoneIfEnabledAsync();
     }
 
-    private async Task LoadAsync(int? preferredId)
+    private void ShowLoadFailure(Exception ex)
     {
-        var state = await Task.Run(() =>
-        {
-            _ledger ??= _createLedger();
-            var customers = _ledger.GetCustomers();
-            var id = customers.FirstOrDefault(c => c.Id == preferredId)?.Id;
-            if (!id.HasValue && preferredId is null) id = customers.FirstOrDefault()?.Id;
-            return (customers, account: id.HasValue ? _ledger.GetAccount(id.Value) : null, overdue: _ledger.GetOverdue());
-        });
-        _allCustomers = state.customers.ToList();
+        IsReady = false;
+        ApplyAccount(null);
+        ErrorMessage = "Kayıtlar yüklenemedi. Yenile ile tekrar deneyin: " + ex.Message;
+    }
+
+    private Task<LedgerState> ReadStateAsync(int? preferredId) => Task.Run(() =>
+    {
+        _ledger ??= _createLedger();
+        var customers = _ledger.GetCustomers();
+        var id = customers.FirstOrDefault(c => c.Id == preferredId)?.Id;
+        if (!id.HasValue && preferredId is null) id = customers.FirstOrDefault()?.Id;
+        return new LedgerState(customers, id.HasValue ? _ledger.GetAccount(id.Value) : null, _ledger.GetOverdue());
+    });
+
+    private async Task LoadAsync(int? preferredId) => ApplyState(await ReadStateAsync(preferredId), keepSelection: false);
+
+    private sealed record LedgerState(IReadOnlyList<CustomerSummary> Customers, AccountSummary? Account, IReadOnlyList<OverdueSummary> Overdue);
+
+    private void ApplyState(LedgerState state, bool keepSelection)
+    {
+        _allCustomers = state.Customers.ToList();
 
         // Refresh the calm-ledger summaries before the list filter so "Geciken" is accurate.
         Notifications.Clear();
         OverdueItems.Clear();
-        foreach (var n in state.overdue)
+        foreach (var n in state.Overdue)
         {
             Notifications.Add($"{n.CustomerName}: {n.Outstanding:N2} ₺ kalan borcun vadesi geçti (borç: {n.Date:dd.MM.yyyy}).");
             OverdueItems.Add(n);
         }
-        OverdueCustomerIds = state.overdue.Select(n => n.CustomerId).ToHashSet();
+        OverdueCustomerIds = state.Overdue.Select(n => n.CustomerId).ToHashSet();
         OverdueVersion++;
         TotalReceivables = _allCustomers.Sum(c => c.Balance);
-        TotalOverdueAmount = state.overdue.Sum(n => n.Outstanding);
+        TotalOverdueAmount = state.Overdue.Sum(n => n.Outstanding);
         AllCustomerCount = _allCustomers.Count;
         IndebtedCustomerCount = _allCustomers.Count(c => c.Balance > 0);
         OverdueCustomerCount = OverdueCustomerIds.Count;
         OnPropertyChanged(nameof(NotificationCount));
 
+        // A phone write can move the open account out of the quick filter; keep it open with its drafts.
+        if (keepSelection && state.Account is { } open && CustomerQuickFilter switch
+        {
+            "Borçlu" => open.Customer.Balance <= 0,
+            "Geciken" => !OverdueCustomerIds.Contains(open.Customer.Id),
+            _ => false
+        }) CustomerQuickFilter = "Tümü";
+
         _loadingSelection = true;
         try
         {
             ApplyFilter();
-            SelectedCustomer = Customers.FirstOrDefault(c => c.Id == state.account?.Customer.Id);
-            ApplyAccount(SelectedCustomer is null ? null : state.account);
+            SelectedCustomer = Customers.FirstOrDefault(c => c.Id == state.Account?.Customer.Id);
+            ApplyAccount(SelectedCustomer is null ? null : state.Account);
         }
         finally { _loadingSelection = false; }
     }
@@ -209,7 +229,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private async Task MutateAsync(Action<Ledger> action, Action? onSuccess = null)
     {
-        if (!CanEdit) return;
+        if (!await BeginActionAsync()) return;
         IsBusy = true; ErrorMessage = ""; InfoMessage = "";
         var selectedId = SelectedCustomer?.Id;
         try
@@ -227,15 +247,6 @@ public partial class MainWindowViewModel : ViewModelBase
             ErrorMessage = "İşlem durumu doğrulanamadı. Yeniden işlem girmeden önce Yenile ile kayıtları kontrol edin: " + ex.Message;
         }
         finally { IsBusy = false; }
-    }
-
-    private static decimal ParseAmount(string text)
-    {
-        if (!decimal.TryParse(text.Trim(), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
-            CultureInfo.GetCultureInfo("tr-TR"), out var amount))
-            throw new ArgumentException("Geçerli bir tutar girin; ondalık için virgül kullanın (ör. 125,50).");
-        LedgerRules.ValidateAmount(amount);
-        return amount;
     }
 
     [RelayCommand] private Task AddCustomerAsync()
@@ -262,17 +273,16 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         var customer = SelectedCustomer; var amount = NewDebtAmount; var description = NewDebtDescription; var date = NewDebtDate.Date;
         var due = NewDebtDueDate.Date;
-        return customer is null ? Task.CompletedTask : MutateAsync(l => l.AddDebt(customer.Id, ParseAmount(amount), description, date, due),
+        return customer is null ? Task.CompletedTask : MutateAsync(l => l.AddDebt(customer.Id, LedgerRules.ParseAmount(amount), description, date, due),
             () => { NewDebtAmount = ""; NewDebtDescription = ""; NewDebtDate = DateTimeOffset.Now; NewDebtDueDate = NewDebtDate.AddDays(30); });
     }
     [RelayCommand] private Task RecordPaymentAsync()
     {
         var customer = SelectedCustomer; var amount = NewPaymentAmount; var day = NewPaymentDate.Date;
-        // Today's collections keep the time of day; a back-dated one is recorded on its calendar day.
-        return customer is null ? Task.CompletedTask : MutateAsync(l => l.RecordPayment(customer.Id, ParseAmount(amount), day == DateTime.Today ? DateTime.Now : day),
+        return customer is null ? Task.CompletedTask : MutateAsync(l => l.RecordPayment(customer.Id, LedgerRules.ParseAmount(amount), LedgerRules.PaymentDate(day, DateTime.Now)),
             () => { NewPaymentAmount = ""; NewPaymentDate = DateTimeOffset.Now; });
     }
-    [RelayCommand] private Task SettleDebtAsync(DebtItemViewModel? item) => item is null ? Task.CompletedTask : MutateAsync(l => l.SettleDebt(item.Id));
+    [RelayCommand] private Task SettleDebtAsync(DebtItemViewModel? item) => item is null ? Task.CompletedTask : MutateAsync(l => l.SettleDebt(item.Id, item.Outstanding));
     [ObservableProperty] private string operationReason = "";
     [RelayCommand] private Task VoidDebtAsync(DebtItemViewModel? item) => item is null ? Task.CompletedTask : MutateAsync(l => l.VoidDebt(item.Id, OperationReason), () => OperationReason = "");
     [RelayCommand] private Task ReversePaymentAsync(PaymentItemViewModel? item) => item is null ? Task.CompletedTask : MutateAsync(l => l.ReversePayment(item.Id, OperationReason), () => OperationReason = "");

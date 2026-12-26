@@ -76,8 +76,9 @@ public partial class MainWindowViewModel
 
     public async Task ExportAsync(string destination, bool pdf)
     {
-        if (!CanEdit || SelectedCustomer is null) return;
+        if (SelectedCustomer is null) return;
         var id=SelectedCustomer.Id;var from=StatementFrom.Date;var to=StatementTo.Date;
+        if (!await BeginActionAsync()) return;
         IsBusy=true;ErrorMessage="";InfoMessage="";
         try
         {
@@ -94,6 +95,15 @@ public partial class MainWindowViewModel
         finally{IsBusy=false;}
     }
 
-    public Task RestoreAsync(string source) => MutateAsync(l => DatabaseRecovery.Restore(l.DatabasePath,source),
-        () => InfoMessage="Yedek geri yüklendi. Önceki defterin güvenlik kopyası korundu.");
+    public async Task RestoreAsync(string source)
+    {
+        var phone = _phone;
+        if (phone is not null) await phone.PauseAsync();
+        try
+        {
+            await MutateAsync(l => DatabaseRecovery.Restore(l.DatabasePath,source),
+                () => InfoMessage="Yedek geri yüklendi. Önceki defterin güvenlik kopyası korundu.");
+        }
+        finally { phone?.Resume(); }
+    }
 }

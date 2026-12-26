@@ -14,6 +14,10 @@
 *.db.backup.json
 *.db.*.bak
 *.writer.lock
+*.phones.json
+*.phones.json.*.tmp
+*.phone.pfx
+*.phone.pfx.*.tmp
 *.sqlite
 *.sqlite-*
 *.sqlite3

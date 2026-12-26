@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CreditBook">
+  <meta name="theme-color" content="#1D5C4B">
+  <title>CreditBook</title>
+  <link rel="stylesheet" href="/app.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.png">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <p id="offline" class="banner danger" role="alert" hidden>Bağlantı yok. Bilgisayar açık, uyanık ve aynı ağda olmalı. Kayıtlar çevrimdışı tutulmaz.</p>
+  <p id="notice" class="banner" role="status" hidden></p>
+
+  <main id="pair-screen" hidden>
+    <h1>Telefonu eşleştir</h1>
+    <p class="muted">Bilgisayarda CreditBook'u açın, Telefon düğmesine basın ve 8 haneli kodu girin.</p>
+    <form id="pair-form" class="card">
+      <label>Eşleşme kodu
+        <input id="pair-code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" required></label>
+      <label>Bu telefonun adı
+        <input id="pair-name" maxlength="60" value="Telefonum" required></label>
+      <p class="error" role="alert"></p>
+      <button class="primary">Eşleş</button>
+    </form>
+  </main>
+
+  <main id="loading-screen" hidden>
+    <p class="muted">Yükleniyor…</p>
+    <button type="button" id="loading-back" class="soft">‹ Müşteriler</button>
+  </main>
+
+  <main id="list-screen" hidden>
+    <header>
+      <h1>CreditBook</h1>
+      <span class="muted device-name"></span>
+    </header>
+    <div class="summary">
+      <div class="card"><span class="eyebrow">Toplam alacak</span><strong id="total-receivable"></strong></div>
+      <div class="card"><span class="eyebrow">Geciken</span><strong id="total-overdue" class="warning"></strong></div>
+    </div>
+    <input id="search" type="search" placeholder="Müşteri ara" aria-label="Müşteri ara">
+    <div class="filters">
+      <button type="button" data-filter="all" class="active">Tümü</button>
+      <button type="button" data-filter="debt">Borçlu</button>
+      <button type="button" data-filter="overdue">Geciken</button>
+    </div>
+    <button type="button" id="new-customer" data-write="1" class="soft wide">Yeni müşteri</button>
+    <ul id="customers" class="rows"></ul>
+  </main>
+
+  <main id="account-screen" hidden>
+    <header>
+      <button type="button" id="back" class="soft">‹ Müşteriler</button>
+      <span class="muted device-name"></span>
+    </header>
+    <h1 id="account-name"></h1>
+    <p id="account-phone" class="muted"></p>
+    <p id="account-note" class="muted"></p>
+    <div class="summary">
+      <div class="card"><span class="eyebrow">Bakiye</span><strong id="account-balance"></strong></div>
+      <div class="card"><span class="eyebrow">Aile toplamı</span><strong id="account-family"></strong></div>
+    </div>
+    <div class="actions">
+      <button type="button" id="take-payment" data-write="1" class="primary">Tahsilat al</button>
+      <button type="button" id="add-debt" data-write="1" class="soft">Borç ekle</button>
+    </div>
+    <h2>Borçlar</h2>
+    <ul id="debts" class="rows"></ul>
+    <h2>Tahsilat geçmişi</h2>
+    <ul id="payments" class="rows"></ul>
+    <h2 id="relatives-title">Yakın hesaplar</h2>
+    <ul id="relatives" class="rows"></ul>
+    <h2 id="changes-title">Vade değişiklikleri</h2>
+    <ul id="changes" class="rows"></ul>
+  </main>
+
+  <dialog id="sheet">
+    <form id="sheet-form" novalidate>
+      <h2 id="sheet-title"></h2>
+      <div id="fields">
+        <label data-field="name">Ad soyad <input name="name" autocomplete="off"></label>
+        <label data-field="phone">Telefon (11 hane) <input name="phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="11"></label>
+        <label data-field="amount">Tutar (₺) <input name="amount" inputmode="decimal" autocomplete="off" placeholder="125,50"></label>
+        <label data-field="description">Açıklama (isteğe bağlı) <input name="description" autocomplete="off"></label>
+        <label data-field="date">Tarih <input name="date" type="date"></label>
+        <label data-field="dueDate"><span></span> <input name="dueDate" type="date"></label>
+        <label data-field="reason">Gerekçe <input name="reason" autocomplete="off"></label>
+      </div>
+      <p id="summary-text" hidden></p>
+      <p class="error" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="sheet-cancel" class="soft">Vazgeç</button>
+        <button id="sheet-submit" class="primary">Devam</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -59,4 +59,10 @@ public partial class MainWindow
         catch(Exception ex){vm.ErrorMessage="Yedek ayarları açılamadı: "+ex.Message;}
         finally{vm.ResumeAutomaticBackups();_refreshTimer.Start();}
     }
+    private async void OnPhoneClick(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainWindowViewModel vm)return;
+        try {await new PhoneWindow(vm).ShowDialog(this);}
+        catch(Exception ex){vm.ErrorMessage="Telefon penceresi açılamadı: "+ex.Message;}
+    }
 }

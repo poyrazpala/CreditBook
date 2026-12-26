@@ -53,7 +53,7 @@ public partial class MainWindowViewModel
 
     public async Task BackupActionAsync(Func<BackupService, Task> action)
     {
-        if (!CanEdit) return;
+        if (!await BeginActionAsync()) return;
         IsBusy = true; ErrorMessage = "";
         try { await Task.Run(async () => await action(GetBackupManager())); }
         catch (Exception ex) { ErrorMessage = "Yedekleme işlemi tamamlanamadı: " + ex.Message; }

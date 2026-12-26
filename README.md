@@ -21,6 +21,9 @@ The database is stored in the operating system's ApplicationData folder as
 ```mermaid
 flowchart LR
     UI["Avalonia / ViewModels"] --> Storage["Ledger / SQLite operations"]
+    Browser["Phone browser"] -- "HTTPS on the local network" --> Phone["Phone server"]
+    UI --> Phone
+    Phone --> Storage
     UI --> Core["Account summaries"]
     Storage --> Core
     Storage --> DB[(SQLite)]
@@ -30,6 +33,9 @@ flowchart LR
   It has no dependency on Avalonia or EF Core.
 - `CreditBook.Storage`: one DbContext per operation, atomic payment posting, account queries,
   EF migrations, and SQLite backup. It does not hand tracked EF entities to the UI.
+- `CreditBook.Phone`: the HTTPS server the desktop hosts for phones (ASP.NET Core Kestrel), device
+  pairing, the certificate, the JSON API and the embedded web page. Every write goes through the
+  same `Ledger` as the desktop.
 - `CreditBook.UI`: screen state and commands; the ledger is provided through the constructor.
   Database operations run in the background. The refresh timer starts with the window and stops
   when it closes.
@@ -59,12 +65,32 @@ UI itself remains Turkish.
 - **Backup / Google Drive:** a card-organized settings and recovery window for local backups,
   the Google Drive connection, recovery-key handling, and restore.
 
+## Phone access
+
+While the desktop app is running, a phone on the same network can view the ledger and record
+entries in its browser. There is no second copy of the data, no cloud and no synchronization.
+
+- Off by default; turned on from the **Telefon** window, and the choice is remembered.
+- HTTPS only, with a self-signed certificate whose SHA-256 fingerprint is shown on the desktop.
+- Pairing uses a single-use 8-digit code (also offered as a QR code) valid for 5 minutes. Each
+  phone can be read-only or allowed to write, and can be disconnected at any time.
+- Writes carry an idempotency key, so a repeated request does not record twice. The phone never
+  resends on its own when the outcome is unknown, and keeps the write buttons disabled until the
+  account has been loaded again.
+- A form is bound to the ledger it was opened on: after a restore or restart its write is refused.
+  Settling a debt collects only if the remaining amount is still the one shown.
+- Only loopback, private, link-local and Tailscale source addresses are served.
+- The computer must be on and awake. Offline entry on the phone is not supported.
+
+Setup, certificate warnings, Tailscale and limits (in Turkish):
+[Phone access guide](docs/phone-access.md).
+
 ## Account rules
 
 - The original amount of a debt is fixed. Payments and their allocations to debts are recorded separately.
 - A payment made against the account is applied to the oldest open debt by date and record number.
   The Close action on a debt row collects only that debt's remaining balance.
-- Overpayments and more than two decimal places are rejected. Amounts are entered in Turkish
+- Overpayments, more than two decimal places and amounts above 999.999.999,99 ₺ are rejected. Amounts are entered in Turkish
   format: `125,50`. The unit is ₺.
 - Closed debts remain in history. An incorrect payment can be reversed; the reversed record and
   its allocations are not deleted, but their contribution to the balance is removed.
@@ -148,7 +174,5 @@ exit code. In environments with restricted package access, build with `-m:1` and
 
 ## Next phase
 
-Phone access has not been implemented yet. The goal is offline recording on the desktop plus a
-read-only, last-synced account snapshot on the phone through an authenticated server, with the
-last synchronization time visible. The server, session management, and synchronization are
-separate phases.
+Reaching the ledger while the computer is off or asleep needs a hosted server with its own
+accounts and synchronization. That is a separate phase and is not implemented.

@@ -101,11 +101,10 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            desktop.MainWindow = new MainWindow
-            {
-                DataContext = new MainWindowViewModel(() => (_session ??= new LedgerSession(CreditBookDbContext.GetDatabasePath())).Ledger),
-            };
-            desktop.Exit += (_,_) => _session?.Dispose();
+            var viewModel = new MainWindowViewModel(() => (_session ??= new LedgerSession(CreditBookDbContext.GetDatabasePath())).Ledger);
+            desktop.MainWindow = new MainWindow { DataContext = viewModel };
+            // The phone server stops first, so nothing writes after the ledger lock is released.
+            desktop.Exit += (_,_) => { viewModel.ShutdownPhone(); _session?.Dispose(); };
         }
 
         base.OnFrameworkInitializationCompleted();

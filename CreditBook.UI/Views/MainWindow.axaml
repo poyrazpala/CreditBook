@@ -37,6 +37,12 @@
               <TextBlock Text="Yedek / Drive" FontSize="10"/>
             </StackPanel>
           </Button>
+          <Button x:Name="PhoneButton" Classes="pill" Click="OnPhoneClick" IsEnabled="{Binding CanEdit}" ToolTip.Tip="Telefondan erişim" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding IsPhoneRunning}" VerticalAlignment="Center"/>
+              <TextBlock Text="Telefon" FontSize="10"/>
+            </StackPanel>
+          </Button>
           <Button Classes="pill" Command="{Binding ToggleNotificationPanelCommand}" VerticalAlignment="Center"
                   Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningLineBrush}" Foreground="{DynamicResource WarningBrush}">
             <StackPanel Orientation="Horizontal" Spacing="4">

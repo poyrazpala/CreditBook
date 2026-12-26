@@ -100,10 +100,13 @@ public sealed partial class Ledger
         return payment.Id;
     });
 
-    public void SettleDebt(int id) => Write(db =>
+    /// <param name="expectedOutstanding">What the caller saw; the debt is collected only if it still matches.</param>
+    public void SettleDebt(int id, decimal? expectedOutstanding = null) => Write(db =>
     {
         var debt = Debts(db).SingleOrDefault(d => d.Id == id)
             ?? throw new ArgumentException("Borç bulunamadı.");
+        if (expectedOutstanding is { } expected && (debt.IsVoided || debt.Outstanding == 0 || debt.Outstanding != expected))
+            throw new ArgumentException("Borcun kalan tutarı değişti veya borç kapanmış ya da iptal edilmiş. Hesabı kontrol edip yeniden deneyin.");
         if (debt.Outstanding == 0) return false;
         if (debt.Date.Date > Now.Date) throw new ArgumentException("Gelecek tarihli borç bugün kapatılamaz.");
         var payment = new Payment { CustomerId = debt.CustomerId, Amount = debt.Outstanding, Date = Now };

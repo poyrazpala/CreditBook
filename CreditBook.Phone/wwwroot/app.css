@@ -1,0 +1,65 @@
+/* "Sakin Defter" colours, matching Styles/DesktopTheme.axaml. */
+:root {
+  color-scheme: light dark;
+  --page: #F7F6F2; --surface: #FFFFFF; --subtle: #F6F5F1; --ink: #1B1D21; --muted: #6D6A63;
+  --line: #E6E3DC; --input: #DDD9D0; --accent: #1D5C4B; --on-accent: #FFFFFF; --accent-soft: #EAF3F0;
+  --accent-text: #185041; --warning: #A85D10; --warning-soft: #FDF4E7; --danger: #B43C38; --danger-soft: #FCEEEB;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #111315; --surface: #1A1D21; --subtle: #20242A; --ink: #ECEEEB; --muted: #959A9E;
+    --line: #2A2F36; --input: #323842; --accent: #4CA98A; --on-accent: #0E1A16; --accent-soft: #192C26;
+    --accent-text: #7CD3B5; --warning: #E7B566; --warning-soft: #2D2518; --danger: #F08A84; --danger-soft: #301E20;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--page); color: var(--ink); overflow-wrap: anywhere;
+  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+main { max-width: 640px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+h1 { font-size: 22px; margin: 8px 0; }
+h2 { font-size: 17px; margin: 24px 0 8px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.muted { color: var(--muted); font-size: 14px; margin: 2px 0; }
+.eyebrow { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.warning { color: var(--warning); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 12px 0; }
+/* Large totals such as 98.766.772,10 ₺ stay on one line at 360 px. */
+.summary .card { padding: 12px 10px; }
+.summary strong { font-size: clamp(14px, 4.2vw, 18px); white-space: nowrap; }
+.actions, .filters { display: flex; gap: 8px; margin: 8px 0; }
+.actions > *, .filters > * { flex: 1 1 0; min-width: 0; }
+.wide { width: 100%; margin-bottom: 8px; }
+input, button { font: inherit; font-size: 16px; min-height: 44px; border-radius: 10px; }
+input { width: 100%; min-width: 0; padding: 8px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--input); }
+button { padding: 8px 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.soft, button.active { background: var(--accent-soft); color: var(--accent-text); }
+button.active { font-weight: 600; }
+button:disabled { opacity: .5; }
+label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+label input { margin-top: 4px; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; padding: 10px 14px; }
+.rows li.button-row { padding: 0; border: 0; background: none; }
+.row-button { width: 100%; text-align: left; border-radius: 12px; padding: 10px 14px; }
+.line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.line > span:first-child { min-width: 0; }
+.line > strong { flex: none; }
+.dim { opacity: .6; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.row-actions button { flex: 1 1 90px; font-size: 14px; }
+.banner { position: sticky; top: 0; z-index: 2; margin: 0; padding: 10px 16px; background: var(--warning-soft); color: var(--warning); }
+.banner.danger { background: var(--danger-soft); color: var(--danger); }
+.error { color: var(--danger); font-size: 14px; margin: 4px 0; }
+.error:empty { display: none; }
+dialog {
+  width: min(560px, calc(100% - 24px)); max-height: 90vh; padding: 16px; overflow: auto;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--page); color: var(--ink);
+}
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog h2 { margin-top: 0; }
+#summary-text { font-size: 18px; }

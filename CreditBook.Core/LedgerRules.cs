@@ -1,14 +1,34 @@
+using System.Globalization;
+
 namespace CreditBook.Core;
 
 public static class LedgerRules
 {
     public static bool CanVoid(DebtRecord debt) => !debt.IsPaid && !debt.IsVoided && debt.Allocations.Count == 0;
 
+    public const decimal MaxAmount = 999_999_999.99m;
+
+    /// <summary>Checks a newly entered amount; stored records are never re-checked when read.</summary>
     public static void ValidateAmount(decimal amount)
     {
         if (amount <= 0 || decimal.Round(amount, 2) != amount)
             throw new ArgumentException("Tutar sıfırdan büyük olmalı ve en fazla iki ondalık basamak içermeli.");
+        if (amount > MaxAmount)
+            throw new ArgumentException("Tutar en fazla 999.999.999,99 ₺ olabilir.");
     }
+
+    /// <summary>Parses an amount typed in Turkish format, such as 125,50.</summary>
+    public static decimal ParseAmount(string text)
+    {
+        if (!decimal.TryParse(text.Trim(), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+            CultureInfo.GetCultureInfo("tr-TR"), out var amount))
+            throw new ArgumentException("Geçerli bir tutar girin; ondalık için virgül kullanın (ör. 125,50).");
+        ValidateAmount(amount);
+        return amount;
+    }
+
+    // Today's collections keep the time of day; a back-dated one is recorded on its calendar day.
+    public static DateTime PaymentDate(DateTime day, DateTime now) => day.Date == now.Date ? now : day.Date;
 
     public static IReadOnlyList<Allocation> Allocate(IEnumerable<DebtRecord> debts, decimal amount)
     {
