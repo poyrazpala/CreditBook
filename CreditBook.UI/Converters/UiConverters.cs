@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
+using CreditBook.Core;
 
 namespace CreditBook.UI.Converters;
 
@@ -139,4 +140,25 @@ public sealed class SameIdConverter : IMultiValueConverter
 {
     public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
         values.Count == 2 && values[0] is int id && values[1] is int cursor && id == cursor;
+}
+
+/// <summary>
+/// Splits a phone number so that its last four digits stand out: same-named customers differ there.
+/// The parameter is the text for a missing number; a shorter number is left as it is.
+/// </summary>
+public sealed class PhoneSegmentsConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var phone = value as string;
+        if (string.IsNullOrWhiteSpace(phone)) return new[] { new TextSegment(parameter as string ?? "") };
+        var digits = 0;
+        for (var i = phone.Length - 1; i >= 0; i--)
+            if (char.IsDigit(phone[i]) && ++digits == 4)
+                return new[] { new TextSegment(phone[..i]), new TextSegment(phone[i..], true) };
+        return new[] { new TextSegment(phone) };
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
 }

@@ -21,6 +21,7 @@ public partial class MainWindowViewModel
     [ObservableProperty] private string todayTitle = "";
     [ObservableProperty] private decimal todayOverdueTotal;
     [ObservableProperty] private decimal todayDueSoonTotal;
+    [ObservableProperty] private string todayDueTodayText = "";
     [ObservableProperty] private decimal collectedToday;
     [ObservableProperty] private string collectionCountText = "";
     public bool HasNoCustomers => AllCustomerCount == 0;
@@ -48,6 +49,9 @@ public partial class MainWindowViewModel
         }
         TodayOverdueTotal = today.Overdue.Sum(a => a.Amount);
         TodayDueSoonTotal = today.DueSoon.Sum(a => a.Amount);
+        var dueToday = today.DueSoon.Where(a => a.TodayAmount > 0).ToList();
+        TodayDueTodayText = dueToday.Count == 0 ? "Bugün vadesi gelen yok"
+            : $"Bugün {Money(dueToday.Sum(a => a.TodayAmount))} · {dueToday.Count} hesap";
         CollectedToday = today.CollectedToday;
         CollectionCountText = $"{today.CollectionCount} tahsilat";
         OnPropertyChanged(nameof(HasNoCustomers));
@@ -156,17 +160,24 @@ public partial class MainWindowViewModel
     private IReadOnlyList<DebtSummary> _openAccountDebts = [];
     private int _draftCustomerId;
     [ObservableProperty] private string paymentPreviewText = "";
+    [ObservableProperty] private IReadOnlyList<TextSegment> paymentPreviewSegments = [];
 
     partial void OnNewPaymentAmountChanged(string value) => UpdatePaymentPreview();
 
     private void UpdatePaymentPreview()
     {
         PaymentPreviewText = "";
+        PaymentPreviewSegments = [];
         var culture = CultureInfo.GetCultureInfo("tr-TR");
         if (_openAccountDebts.Count == 0 || !decimal.TryParse(NewPaymentAmount.Trim(),
                 NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, culture, out var amount) || amount <= 0) return;
-        try { PaymentPreviewText = PaymentPreview.Describe(PaymentPreview.Lines(_openAccountDebts, amount, NewPaymentDate.Date)); }
-        catch (ArgumentException ex) { PaymentPreviewText = ex.Message; }
+        try
+        {
+            var lines = PaymentPreview.Lines(_openAccountDebts, amount, NewPaymentDate.Date);
+            PaymentPreviewSegments = PaymentPreview.Segments(lines);
+            PaymentPreviewText = PaymentPreview.Describe(lines);
+        }
+        catch (ArgumentException ex) { PaymentPreviewSegments = [new(ex.Message)]; PaymentPreviewText = ex.Message; }
     }
 
     /// <summary>A half-typed entry belongs to the account it was typed for and never follows to another.</summary>

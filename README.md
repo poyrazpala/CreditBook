@@ -50,7 +50,8 @@ UI itself remains Turkish.
 
 - **Today screen:** shown while no customer is selected (and on launch): overdue accounts with the
   age of the oldest late debt and the debt count, accounts due today or in the six days after (what
-  is due today is shown apart from the 7-day sum), and today's collections. Choosing a row opens the
+  is due today is shown apart from the 7-day sum, also as a total with its account count on the
+  7-day card), and today's collections. Choosing a row opens the
   account. The outlined **Bugün** button on the top bar goes back and carries the number of overdue
   accounts; overdue is always counted in accounts.
 - **Top bar and settings:** search and phone access stay on the bar; refresh, backup, theme (Light,
@@ -59,21 +60,24 @@ UI itself remains Turkish.
   Theme and text size are saved in the user's ApplicationData folder.
 - **Customer sidebar:** receivable/overdue summary, search with sorting, quick filters
   (All / Indebted / Overdue) with live counts, monogram avatars with overdue indicators, and an
-  expandable inline New Customer drawer.
+  expandable inline New Customer drawer. The last four phone digits are bold here, in the account
+  header and on the Today screen, to tell same-named customers apart.
 - **Account workspace:** one band with the name, balance, family total and payment score (coloured
   by the İyi / Orta / Dikkat thresholds), above the entry strip for Collection (quick amount chips,
-  and a preview of which debts the amount closes) or New Debt. The low-score warning appears on New
+  and a preview of which debts the amount closes, with their names and what remains in bold) or New Debt. The low-score warning appears on New
   Debt only. Dates are chosen with **Bugün / Dün / Başka gün**. An account is removed from its
   Customer tab.
 - **Keyboard:** Ctrl+K / ⌘K focuses search, arrows move through the results, Enter opens the
   account with the amount box focused, and Enter records the collection.
 - **Ledger views:** tabs for Debts, Collection history, Customer, Statement and Related accounts.
-  The debt list opens on open debts (late ones included), oldest first — the order a collection pays
-  them — and returns to that when another customer is opened. Each debt is one row of at least 44 px
-  with its debt date and remaining amount (the original amount only when it differs). **Kapat** asks
-  for confirmation with the debt, customer and amount; Cancel has the focus and Esc cancels. The due
-  date is in the badge tooltip and at the top of the row's **⋯** menu, which also changes it or voids
-  the debt.
+  The debt list opens on open debts (late ones included), oldest first — the order a collection
+  pays them — and returns to that when another customer is opened. Each debt is one row of at least
+  44 px with its purchase date (“Alış …”) and remaining amount (the original amount only when it
+  differs). **Tahsil et** asks for confirmation with the debt, customer and amount, and the
+  confirming button repeats the amount; Cancel has the focus and Esc cancels. The due date is in
+  the badge tooltip and at the top of the row's **⋯** menu, which also changes it or voids the
+  debt.
+- **Readability:** input placeholders are at least 4.5:1 against their background in both themes.
 - **Backup / Google Drive:** a card-organized settings and recovery window for local backups,
   the Google Drive connection, recovery-key handling, and restore.
 
@@ -101,7 +105,7 @@ Setup, certificate warnings, Tailscale and limits (in Turkish):
 
 - The original amount of a debt is fixed. Payments and their allocations to debts are recorded separately.
 - A payment made against the account is applied to the oldest open debt by date and record number.
-  The Close action on a debt row collects only that debt's remaining balance.
+  The **Tahsil et** action on a debt row collects only that debt's remaining balance.
 - Overpayments, more than two decimal places and amounts above 999.999.999,99 ₺ are rejected. Amounts are entered in Turkish
   format: `125,50`. The unit is ₺.
 - Closed debts remain in history. An incorrect payment can be reversed; the reversed record and

@@ -3,6 +3,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
@@ -25,6 +28,21 @@ public partial class App : Application
     private readonly string _appearancePath;
 
     internal Appearance CurrentAppearance { get; private set; }
+
+    // The theme's templates draw placeholders half transparent (about 2:1 contrast). A style cannot
+    // override a value set inside a template, so the part is corrected when the template is applied.
+    static App()
+    {
+        TemplatedControl.TemplateAppliedEvent.AddClassHandler<TextBox>((_, e) => ShowPlaceholder(e, "PART_Placeholder"));
+        TemplatedControl.TemplateAppliedEvent.AddClassHandler<ComboBox>((_, e) => ShowPlaceholder(e, "PlaceholderTextBlock"));
+    }
+
+    private static void ShowPlaceholder(TemplateAppliedEventArgs e, string part)
+    {
+        if (e.NameScope.Find<TextBlock>(part) is not { } placeholder) return;
+        placeholder.Opacity = 1;
+        placeholder.Bind(TextBlock.ForegroundProperty, new DynamicResourceExtension("MutedBrush"));
+    }
 
     public App() : this(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CreditBook", "creditbook.theme"))

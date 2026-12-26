@@ -1,15 +1,21 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Ellipse = Avalonia.Controls.Shapes.Ellipse;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Styling;
+using System.Runtime.InteropServices;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CreditBook.Core;
 using CreditBook.Storage;
 using CreditBook.Storage.Backup;
+using CreditBook.UI.Controls;
 using CreditBook.UI.ViewModels;
 using CreditBook.UI.Views;
 
@@ -260,6 +266,11 @@ public static class UiExperimentTests
             Equal("Bugün | 50,00 ₺", Soon(now));
             Equal("en yakını yarın · 2 borç | 7 günde 11,00 ₺", Soon(later));
             Equal("2 gün sonra · 2 borç | 3,00 ₺", Soon(same));
+            Equal("Bugün 125,25 ₺ · 2 hesap", vm.TodayDueTodayText);
+            foreach (var id in new[] { mixed, now })
+                foreach (var debt in ledger.GetAccount(id).Debts.Where(d => d.DueDate.Date == today)) ledger.SettleDebt(debt.Id);
+            vm.RefreshAsync().GetAwaiter().GetResult();
+            Equal("Bugün vadesi gelen yok", vm.TodayDueTodayText);
         }));
 
         test("Close asks first: focus on cancel, Esc cancels, the confirmed amount is the expected one", () => WithWindow((ledger, vm, window) =>
@@ -269,13 +280,17 @@ public static class UiExperimentTests
             Open(ledger, vm, window, customer);
             Window Ask()
             {
-                Click(window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == "Kapat"));
+                Click(window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == "Tahsil et"));
                 Pump(() => window.OwnedWindows.Count == 1);
                 return window.OwnedWindows[0];
             }
             Button Named(Window dialog, string content) => dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == content);
 
+            var settle = window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == "Tahsil et");
+            Equal("Tahsil et: Ekmek ve süt", AutomationProperties.GetName(settle));
             var dialog = Ask();
+            Equal("Borcu tahsil et", dialog.Title);
+            Equal(false, dialog.GetVisualDescendants().OfType<Button>().Any(b => b.Content as string == "Onayla"));
             Equal(true, dialog.GetVisualDescendants().OfType<TextBlock>().Any(t =>
                 t.Text == $"Ekmek ve süt — 240,00 ₺ tahsil edilsin mi?{Environment.NewLine}Müşteri: Ayşe Demir"));
             Equal(true, Named(dialog, "Vazgeç").IsFocused);
@@ -290,16 +305,22 @@ public static class UiExperimentTests
             // The amount changed while the question was open: nothing is collected.
             dialog = Ask();
             var partial = ledger.RecordPayment(customer, 40, DateTime.Now);
-            Click(Named(dialog, "Onayla"));
+            Click(Named(dialog, "240,00 ₺ tahsil et"));
             Pump(() => window.OwnedWindows.Count == 0 && !vm.IsBusy && vm.ErrorMessage != "");
             Equal(1, ledger.GetAccount(customer).Payments.Count);
 
             ledger.ReversePayment(partial, "Deneme");
             dialog = Ask();
-            Click(Named(dialog, "Onayla"));
+            Click(Named(dialog, "240,00 ₺ tahsil et"));
             Pump(() => window.OwnedWindows.Count == 0 && !vm.IsBusy && vm.Debts.Count == 0);
             Equal(240m, ledger.GetAccount(customer).Payments.Single(p => p.ReversedAt is null).Amount);
             Equal(0m, ledger.GetAccount(customer).Debts.Single(d => d.Id == debt).Outstanding);
+
+            var other = LedgerDialogs.ConfirmAsync(window, "Geri yükle", "Deneme");
+            Pump(() => window.OwnedWindows.Count == 1);
+            Click(Named(window.OwnedWindows[0], "Onayla"));
+            Pump(() => other.IsCompleted);
+            Equal(true, other.Result);
         }));
 
         test("Debt row: 44 px, debt date, due date in tooltip and menu, original amount only if different, no passive Close", () => WithWindow((ledger, vm, window) =>
@@ -321,15 +342,15 @@ public static class UiExperimentTests
             Equal(true, rows.All(r => r.Bounds.Height >= 44));
             ListBoxItem Item(int id) => rows.Single(r => ((DebtItemViewModel)r.DataContext!).Id == id);
             string Texts(int id) => string.Join("|", Item(id).GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text));
-            Equal(true, Texts(part).Contains($"{today.AddDays(-8):dd.MM.yyyy}"));
+            Equal(true, Texts(part).Contains($"Alış {today.AddDays(-8):dd.MM.yyyy}"));
             Equal(true, Texts(part).Contains("70,00 ₺|ilk 80,00 ₺"));
-            Equal(false, Texts(voided).Contains("Kapat|"));
+            Equal(false, Texts(voided).Contains("Tahsil et"));
             Equal(false, Texts(part).Contains("ilk 100"));
             var kept = ledger.GetAccount(customer).Debts.Single(d => d.Id == part);
             var badge = Item(part).GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("badge"));
             Equal($"Vade {kept.DueDate:dd.MM.yyyy}", ToolTip.GetTip(badge) as string);
 
-            Button? Close(int id) => Item(id).GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Content as string == "Kapat" && b.IsVisible);
+            Button? Close(int id) => Item(id).GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Content as string == "Tahsil et" && b.IsVisible);
             Equal((false, false, false, true), (Close(whole) is not null, Close(paid) is not null, Close(voided) is not null, Close(part) is not null));
             // Hidden buttons must not shift the columns.
             double AmountRight(int id)
@@ -441,6 +462,98 @@ public static class UiExperimentTests
             finally { app.ChangeTextSize(false); }
         }));
 
+        test("Placeholders reach 4.5:1 on their own background, light and dark, idle, hovered and focused", () => WithWindow((ledger, vm, window) =>
+        {
+            var customer = ledger.AddCustomer("Ali", "05551234567");
+            ledger.AddDebt(customer, 10, null, DateTime.Today);
+            window.Height = 1400;
+            Open(ledger, vm, window, customer);
+            var app = Application.Current!;
+            var before = app.RequestedThemeVariant;
+            try
+            {
+                var tabs = window.GetVisualDescendants().OfType<TabControl>().Single();
+                foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+                {
+                    app.RequestedThemeVariant = variant;
+                    var measured = new Dictionary<string, double>();
+                    void Measure(params string[] placeholders)
+                    {
+                        foreach (var placeholder in placeholders)
+                        {
+                            Dispatcher.UIThread.RunJobs();
+                            var host = window.GetVisualDescendants().OfType<Control>().First(c => c.IsEffectivelyVisible && PlaceholderOf(c) == placeholder);
+                            measured[placeholder] = WorstContrast(window, host, placeholder);
+                        }
+                    }
+                    vm.IsAddCustomerOpen = true;
+                    vm.SetPaymentModeCommand.Execute(null);
+                    Measure("Tutar · ₺", "Müşteri ara", "Ad soyad", "Telefon numarası");
+                    vm.SetDebtModeCommand.Execute(null);
+                    Measure("Açıklama (isteğe bağlı)", "Tutar · ₺");
+                    tabs.SelectedItem = tabs.Items.OfType<TabItem>().Single(t => (string?)t.Header == "Müşteri");
+                    Measure("Müşteri notları");
+                    tabs.SelectedItem = tabs.Items.OfType<TabItem>().Single(t => (string?)t.Header == "Yakın hesapları");
+                    Measure("Bağlanacak müşteriyi seçin");
+                    tabs.SelectedIndex = 0;
+                    Console.WriteLine($"  {variant} placeholder contrast: {string.Join(", ", measured.Select(m => $"{m.Key} {m.Value:0.00}"))}");
+                    Equal("", string.Join(", ", measured.Where(m => m.Value < 4.5).Select(m => m.Key)));
+                }
+            }
+            finally { app.RequestedThemeVariant = before; }
+        }));
+
+        test("Last four phone digits stand out in the list, header and Today rows; short and missing numbers stay plain", () => WithWindow((ledger, vm, window) =>
+        {
+            var full = ledger.AddCustomer("Ahmet Yılmaz", "05551234567");
+            ledger.AddDebt(full, 10, null, DateTime.Today, DateTime.Today);
+            var none = ledger.AddCustomer("Telefonsuz", "05550000001");
+            // The ledger asks for a full number today; older records may hold anything.
+            using (var db = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=" + ledger.DatabasePath))
+            {
+                db.Open();
+                using var command = db.CreateCommand();
+                command.CommandText = $"UPDATE Customers SET Phone = NULL WHERE Id = {none}; INSERT INTO Customers (Name, Phone, Score, IsArchived) VALUES ('Kısa', '123', 100, 0)";
+                command.ExecuteNonQuery();
+            }
+            window.Show();
+            Pump(() => vm.IsReady && !vm.IsBusy);
+            string Parts(TextBlock text) => string.Join("", text.Inlines!.OfType<Run>().Select(r => r.FontWeight == FontWeight.Bold ? $"[{r.Text}]" : r.Text));
+            List<SegmentedText> Phones(Control root) => root.GetVisualDescendants().OfType<SegmentedText>().Where(t => t.IsEffectivelyVisible && t.Name != "PaymentPreviewBlock").ToList();
+            var list = Phones(window.FindControl<ListBox>("CustomerList")!);
+            Equal("0555123[4567]|123|Telefon yok", string.Join("|", list.Select(Parts).OrderBy(t => t, StringComparer.Ordinal)));
+            window.TryFindResource("InkBrush", window.ActualThemeVariant, out var ink);
+            var tail = list.SelectMany(t => t.Inlines!.OfType<Run>()).Single(r => r.FontWeight == FontWeight.Bold);
+            Equal(true, ReferenceEquals(ink, tail.Foreground));
+            var row = window.GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && b.DataContext is TodayRow);
+            Equal(("0555123[4567]", "05551234567"), (Parts(Phones(row).Single()), AutomationProperties.GetName(Phones(row).Single())));
+            var header = window.FindControl<SegmentedText>("HeaderPhone")!;
+            foreach (var (name, expected) in new[] { ("Ahmet Yılmaz", "0555123[4567]"), ("Kısa", "123"), ("Telefonsuz", "") })
+            {
+                var open = vm.OpenAccountAsync(vm.Customers.Single(c => c.Name == name).Id);
+                Pump(() => open.IsCompleted && !vm.IsBusy);
+                Equal(expected, Parts(header));
+                Equal(true, header.FontSize > 12);
+            }
+        }));
+
+        test("Collection preview is body sized with closed names and remaining amounts in bold", () => WithWindow((ledger, vm, window) =>
+        {
+            var customer = ledger.AddCustomer("Ali", "05551234567");
+            ledger.AddDebt(customer, 100, "Kışlık alışveriş", DateTime.Today.AddDays(-20));
+            ledger.AddDebt(customer, 80, "Ekmek ve süt", DateTime.Today.AddDays(-2));
+            Open(ledger, vm, window, customer);
+            vm.NewPaymentAmount = "140";
+            Dispatcher.UIThread.RunJobs();
+            var preview = window.FindControl<SegmentedText>("PaymentPreviewBlock")!;
+            Equal((true, 14d), (preview.IsEffectivelyVisible, preview.FontSize));
+            Equal("Kışlık alışveriş|40,00 ₺", string.Join("|", preview.Inlines!.OfType<Run>().Where(r => r.FontWeight == FontWeight.Bold).Select(r => r.Text)));
+            Equal(vm.PaymentPreviewText, string.Concat(preview.Inlines!.OfType<Run>().Select(r => r.Text)));
+            vm.NewPaymentAmount = "999";
+            Dispatcher.UIThread.RunJobs();
+            Equal(false, preview.Inlines!.OfType<Run>().Any(r => r.FontWeight == FontWeight.Bold));
+        }));
+
         test("Drive not connected: dot on Settings, menu text and screen reader name; nothing when connected", () => WithLedger(ledger =>
         {
             foreach (var email in new[] { null, "dukkan@example.com" })
@@ -467,6 +580,66 @@ public static class UiExperimentTests
                 finally { window.Close(); Dispatcher.UIThread.RunJobs(); }
             }
         }, keepContext: true));
+    }
+
+    private static string? PlaceholderOf(Control control) => control switch
+    {
+        TextBox box => box.PlaceholderText,
+        ComboBox box => box.PlaceholderText,
+        _ => null
+    };
+
+    /// <summary>The lowest contrast of the placeholder against what is really painted behind it.</summary>
+    private static double WorstContrast(Window window, Control host, string placeholder)
+    {
+        var worst = double.MaxValue;
+        foreach (var state in new[] { "idle", "hovered", "focused" })
+        {
+            window.FindControl<Button>("TodayButton")!.Focus();
+            window.MouseMove(new Point(1, 1));
+            var middle = host.TranslatePoint(new Point(host.Bounds.Width / 2, host.Bounds.Height / 2), window)!.Value;
+            if (state == "hovered") window.MouseMove(middle);
+            if (state == "focused") host.Focus();
+            Dispatcher.UIThread.RunJobs();
+            window.CaptureRenderedFrame()?.Dispose();
+            var text = host.GetVisualDescendants().OfType<TextBlock>().First(t => t.IsEffectivelyVisible && t.Text == placeholder);
+            var opacity = text.GetSelfAndVisualAncestors().Aggregate(1d, (product, visual) => product * visual.Opacity);
+            var brush = (ISolidColorBrush)text.Foreground!;
+            // The background is read from the frame with the placeholder itself made invisible.
+            var at = text.TranslatePoint(new Point(2, text.Bounds.Height / 2), window)!.Value;
+            var own = text.Opacity;
+            text.Opacity = 0;
+            Dispatcher.UIThread.RunJobs();
+            var background = Pixel(window, at);
+            text.Opacity = own;
+            var alpha = opacity * brush.Opacity * brush.Color.A / 255d;
+            double Mix(byte over, byte under) => over * alpha + under * (1 - alpha);
+            var shown = Luminance(Mix(brush.Color.R, background.R), Mix(brush.Color.G, background.G), Mix(brush.Color.B, background.B));
+            var behind = Luminance(background.R, background.G, background.B);
+            worst = Math.Min(worst, (Math.Max(shown, behind) + 0.05) / (Math.Min(shown, behind) + 0.05));
+        }
+        return worst;
+    }
+
+    private static Color Pixel(Window window, Point at)
+    {
+        using var frame = window.CaptureRenderedFrame() ?? throw new Exception("Screen did not render");
+        using var data = frame.Lock();
+        var offset = (int)at.Y * data.RowBytes + (int)at.X * 4;
+        byte Channel(int i) => Marshal.ReadByte(data.Address, offset + i);
+        return data.Format == PixelFormat.Bgra8888
+            ? Color.FromRgb(Channel(2), Channel(1), Channel(0))
+            : Color.FromRgb(Channel(0), Channel(1), Channel(2));
+    }
+
+    private static double Luminance(double r, double g, double b)
+    {
+        static double Linear(double channel)
+        {
+            var v = channel / 255;
+            return v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * Linear(r) + 0.7152 * Linear(g) + 0.0722 * Linear(b);
     }
 
     private static void Click(Button button)

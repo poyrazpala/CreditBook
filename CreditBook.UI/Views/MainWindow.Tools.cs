@@ -26,7 +26,7 @@ public partial class MainWindow
         {
             // The confirmed row goes to the command, so its amount is what SettleDebt expects to still be open.
             var question=$"{debt.Description ?? "Borç kaydı"} — {debt.Outstanding:N2} ₺ tahsil edilsin mi?{Environment.NewLine}Müşteri: {customer.Name}";
-            if(await LedgerDialogs.ConfirmAsync(this,"Borcu kapat",question))await vm.SettleDebtCommand.ExecuteAsync(debt);
+            if(await LedgerDialogs.ConfirmAsync(this,"Borcu tahsil et",question,$"{debt.Outstanding:N2} ₺ tahsil et"))await vm.SettleDebtCommand.ExecuteAsync(debt);
         }
         finally{_refreshTimer.Start();}
     }

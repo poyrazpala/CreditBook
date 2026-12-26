@@ -51,7 +51,7 @@ internal static class LedgerDialogs
         return await dialog.ShowDialog<(string, DateTime?)?>(owner);
     }
 
-    public static async Task<bool> ConfirmAsync(Window owner, string title, string message)
+    public static async Task<bool> ConfirmAsync(Window owner, string title, string message, string? confirm = null)
     {
         var dialog = NewWindow(title);
         var panel = new StackPanel { Spacing = 16, Margin = new Thickness(22) };
@@ -62,7 +62,7 @@ internal static class LedgerDialogs
         var cancel = new Button { Content = "Vazgeç", IsCancel = true };
         cancel.Click += (_, _) => dialog.Close(false);
         dialog.Opened += (_, _) => cancel.Focus();
-        var ok = new Button { Content = "Onayla" };
+        var ok = new Button { Content = confirm ?? "Onayla" };
         ok.Classes.Add("primary");
         ok.Click += (_, _) => dialog.Close(true);
         buttons.Children.Add(cancel);

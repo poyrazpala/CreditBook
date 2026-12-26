@@ -4,11 +4,13 @@
         xmlns:conv="using:Avalonia.Data.Converters"
         xmlns:core="clr-namespace:CreditBook.Core;assembly=CreditBook.Core"
         xmlns:uc="using:CreditBook.UI.Converters"
+        xmlns:c="using:CreditBook.UI.Controls"
         x:Class="CreditBook.UI.Views.MainWindow" x:DataType="vm:MainWindowViewModel"
         Icon="/Assets/creditbook.ico"
         Title="CreditBook — Müşteri hesapları" Width="1200" Height="900" MinWidth="980" MinHeight="700">
   <Window.Resources>
     <uc:InitialsConverter x:Key="InitialsConverter"/>
+    <uc:PhoneSegmentsConverter x:Key="PhoneSegmentsConverter"/>
     <uc:AvatarBackgroundConverter x:Key="AvatarBackgroundConverter"/>
     <uc:AvatarForegroundConverter x:Key="AvatarForegroundConverter"/>
     <uc:ScoreLabelConverter x:Key="ScoreLabelConverter"/>
@@ -26,7 +28,8 @@
           </Grid.ColumnDefinitions>
           <StackPanel>
             <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
-            <TextBlock Text="{Binding Phone}" Classes="caption"/>
+            <c:SegmentedText Segments="{Binding Phone, Converter={StaticResource PhoneSegmentsConverter}}" StrongForeground="{DynamicResource InkBrush}"
+                             AutomationProperties.Name="{Binding Phone}" Classes="caption"/>
           </StackPanel>
           <TextBlock Grid.Column="1" Text="{Binding When}" Classes="caption" VerticalAlignment="Center"/>
           <TextBlock Grid.Column="2" Classes="money" Text="{Binding Amount}" FontWeight="SemiBold"/>
@@ -172,7 +175,8 @@
                   </Border>
                   <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Name}" FontWeight="Medium" FontSize="{DynamicResource TextBody}" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Text="{Binding Phone, TargetNullValue='Telefon yok'}" FontSize="{DynamicResource TextSmall}" Classes="caption" TextTrimming="CharacterEllipsis"/>
+                    <c:SegmentedText Segments="{Binding Phone, Converter={StaticResource PhoneSegmentsConverter}, ConverterParameter='Telefon yok'}" StrongForeground="{DynamicResource InkBrush}"
+                                     AutomationProperties.Name="{Binding Phone, TargetNullValue='Telefon yok'}" FontSize="{DynamicResource TextSmall}" Classes="caption" TextTrimming="CharacterEllipsis"/>
                   </StackPanel>
                   <StackPanel Grid.Column="2" Spacing="3" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Balance, StringFormat='{}{0:N2} ₺'}" FontSize="{DynamicResource TextSmall}" FontWeight="Medium" HorizontalAlignment="Right"/>
@@ -237,6 +241,7 @@
                   <TextBlock Text="{Binding TodayDueSoonTotal, StringFormat='{}{0:N2} ₺'}" FontSize="{DynamicResource TextAmount}" FontWeight="SemiBold"/>
                 </Viewbox>
                 <TextBlock Classes="caption"><Run Text="{Binding TodayDueSoon.Count}"/><Run Text=" hesap"/></TextBlock>
+                <TextBlock x:Name="DueTodayLine" Text="{Binding TodayDueTodayText}" FontSize="{DynamicResource TextSmall}" FontWeight="SemiBold" TextWrapping="Wrap"/>
               </StackPanel>
             </Border>
             <Border Grid.Column="2" CornerRadius="12" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentLineBrush}" BorderThickness="1" Padding="13,11">
@@ -275,7 +280,8 @@
             <StackPanel Spacing="2" VerticalAlignment="Center">
               <TextBlock Text="{Binding SelectedCustomer.Name, TargetNullValue='Müşteri hesabı'}" FontSize="{DynamicResource TextHeading}" FontWeight="SemiBold"
                          TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SelectedCustomer.Name}"/>
-              <TextBlock Text="{Binding SelectedCustomer.Phone}" Classes="caption"/>
+              <c:SegmentedText x:Name="HeaderPhone" Segments="{Binding SelectedCustomer.Phone, Converter={StaticResource PhoneSegmentsConverter}}"
+                               AutomationProperties.Name="{Binding SelectedCustomer.Phone}" FontSize="{DynamicResource TextHeading}"/>
               <TextBlock Text="{Binding RelativesSummaryText}" IsVisible="{Binding HasSelectedCustomer}" Classes="caption" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
             <Border Grid.Column="1" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentLineBrush}" BorderThickness="1" Padding="10,5">
@@ -334,8 +340,9 @@
                 <Panel>
                   <TextBlock Text="En eski açık borçtan düşülür." Classes="caption"
                              IsVisible="{Binding PaymentPreviewText, Converter={x:Static conv:StringConverters.IsNullOrEmpty}}"/>
-                  <TextBlock x:Name="PaymentPreviewBlock" Text="{Binding PaymentPreviewText}" TextTrimming="CharacterEllipsis" FontSize="{DynamicResource TextSmall}"
-                             Foreground="{DynamicResource AccentTextBrush}" FontWeight="Medium" ToolTip.Tip="{Binding PaymentPreviewText}"
+                  <c:SegmentedText x:Name="PaymentPreviewBlock" Segments="{Binding PaymentPreviewSegments}" AutomationProperties.Name="{Binding PaymentPreviewText}"
+                             TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="{DynamicResource TextBody}"
+                             Foreground="{DynamicResource AccentTextBrush}" ToolTip.Tip="{Binding PaymentPreviewText}"
                              IsVisible="{Binding PaymentPreviewText, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
                 </Panel>
                 <WrapPanel>
@@ -433,7 +440,7 @@
                         <ColumnDefinition Width="Auto" SharedSizeGroup="DebtState"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto" SharedSizeGroup="DebtLeft"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="DebtSettle" MinWidth="70"/>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="DebtSettle" MinWidth="88"/>
                         <ColumnDefinition Width="Auto" SharedSizeGroup="DebtMore"/>
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="Vade durumu" Classes="caption"/>
@@ -454,7 +461,7 @@
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="DebtState"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="DebtLeft"/>
-                                <ColumnDefinition Width="Auto" SharedSizeGroup="DebtSettle" MinWidth="70"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="DebtSettle" MinWidth="88"/>
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="DebtMore"/>
                               </Grid.ColumnDefinitions>
                               <Border Classes="badge" HorizontalAlignment="Left" Classes.open="{Binding IsOpen}" Classes.success="{Binding IsPaid}" Classes.warning="{Binding IsOverdue}" Classes.danger="{Binding IsVoided}" ToolTip.Tip="{Binding DueText}">
@@ -462,13 +469,13 @@
                               </Border>
                               <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Text="{Binding Date, StringFormat='{}{0:dd.MM.yyyy}'}" Classes="caption"/>
+                                <TextBlock Text="{Binding PurchaseText}" Classes="caption"/>
                               </StackPanel>
                               <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                 <TextBlock Classes="money" Text="{Binding Outstanding, StringFormat='{}{0:N2} ₺'}" FontWeight="SemiBold"/>
                                 <TextBlock Classes="money caption" Text="{Binding OriginalAmountText}" IsVisible="{Binding ShowOriginalAmount}"/>
                               </StackPanel>
-                              <Button Grid.Column="3" Classes="soft small" Content="Kapat" IsVisible="{Binding CanSettle}" Click="OnSettleClick"
+                              <Button Grid.Column="3" Classes="soft small" Content="Tahsil et" AutomationProperties.Name="{Binding SettleName}" IsVisible="{Binding CanSettle}" Click="OnSettleClick"
                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
                               <Button Grid.Column="4" Classes="quiet small" Margin="8,0,0,0" VerticalAlignment="Center"
                                       AutomationProperties.Name="Diğer işlemler">

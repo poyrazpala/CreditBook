@@ -3,6 +3,8 @@ using System.Globalization;
 namespace CreditBook.Core;
 
 public record PreviewLine(int DebtId, string Name, decimal Applied, decimal Remaining);
+/// <summary>A piece of one line of text; strong pieces are emphasised on screen.</summary>
+public record TextSegment(string Text, bool Strong = false);
 
 /// <summary>What a collection would do, using the same allocation as the real one. Nothing is written.</summary>
 public static class PaymentPreview
@@ -24,14 +26,30 @@ public static class PaymentPreview
         }).ToList();
     }
 
-    public static string Describe(IReadOnlyList<PreviewLine> lines)
+    public static string Describe(IReadOnlyList<PreviewLine> lines) => string.Concat(Segments(lines).Select(s => s.Text));
+
+    /// <summary>The same sentence in pieces: names of closed debts and remaining amounts are strong.</summary>
+    public static IReadOnlyList<TextSegment> Segments(IReadOnlyList<PreviewLine> lines)
     {
         var culture = CultureInfo.GetCultureInfo("tr-TR");
         var closed = lines.Where(l => l.Remaining == 0).Select(l => l.Name).ToList();
-        var parts = new List<string>();
-        if (closed.Count > 3) parts.Add($"{closed[0]}, {closed[1]} ve {closed.Count - 2} borç daha kapanır");
-        else if (closed.Count > 0) parts.Add(string.Join(", ", closed) + " kapanır");
-        parts.AddRange(lines.Where(l => l.Remaining > 0).Select(l => $"{l.Name} {l.Remaining.ToString("N2", culture)} ₺ kalır"));
-        return string.Join(", ", parts);
+        var parts = new List<TextSegment>();
+        if (closed.Count > 3)
+            parts.AddRange([new(closed[0], true), new(", "), new(closed[1], true), new($" ve {closed.Count - 2} borç daha kapanır")]);
+        else if (closed.Count > 0)
+        {
+            foreach (var name in closed)
+            {
+                if (parts.Count > 0) parts.Add(new(", "));
+                parts.Add(new(name, true));
+            }
+            parts.Add(new(" kapanır"));
+        }
+        foreach (var line in lines.Where(l => l.Remaining > 0))
+        {
+            if (parts.Count > 0) parts.Add(new(", "));
+            parts.AddRange([new(line.Name + " "), new(line.Remaining.ToString("N2", culture) + " ₺", true), new(" kalır")]);
+        }
+        return parts;
     }
 }

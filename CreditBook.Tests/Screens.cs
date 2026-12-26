@@ -55,12 +55,12 @@ public static class Screens
                 vm.SetPaymentModeCommand.Execute(null);
                 vm.NewPaymentAmount = "";
                 // The confirmation is a window of its own; it is captured and cancelled.
-                var close = window.GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && b.Content as string == "Kapat");
+                var close = window.GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && b.Content as string == "Tahsil et");
                 close.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 Pump(() => window.OwnedWindows.Count == 1);
                 var dialog = window.OwnedWindows[0];
                 using (var frame = dialog.CaptureRenderedFrame() ?? throw new Exception("Dialog did not render"))
-                    frame.Save(Path.Combine(output, $"8-kapat-onayi-{(int)width}x{(int)height}-{theme}{(large ? "-buyuk" : "")}.png"));
+                    frame.Save(Path.Combine(output, $"8-tahsil-onayi-{(int)width}x{(int)height}-{theme}{(large ? "-buyuk" : "")}.png"));
                 dialog.Close(false);
                 Pump(() => window.OwnedWindows.Count == 0);
                 vm.ShowTodayCommand.Execute(null);
