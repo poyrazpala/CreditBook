@@ -74,8 +74,8 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="core:OverdueSummary">
                 <Button Classes="quiet" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
-                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectCustomerByNameCommand}"
-                        CommandParameter="{Binding CustomerName}">
+                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectOverdueCustomerCommand}"
+                        CommandParameter="{Binding}">
                   <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                     <TextBlock Text="{Binding CustomerName}" FontWeight="Medium" FontSize="12" Foreground="{DynamicResource WarningBrush}"/>
                     <TextBlock Grid.Column="1" Text="{Binding Outstanding, StringFormat='{}{0:N2} ₺'}" FontSize="11" Foreground="{DynamicResource WarningBrush}"/>
@@ -158,8 +158,8 @@
                     <Border Width="6" Height="6" CornerRadius="3" Background="{DynamicResource WarningBrush}" HorizontalAlignment="Right">
                       <Border.IsVisible>
                         <MultiBinding Converter="{StaticResource CustomerHasOverdueConverter}">
-                          <Binding Path="Name"/>
-                          <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).OverdueCustomerNames"/>
+                          <Binding Path="Id"/>
+                          <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).OverdueCustomerIds"/>
                           <Binding Path="$parent[Window].((vm:MainWindowViewModel)DataContext).OverdueVersion"/>
                         </MultiBinding>
                       </Border.IsVisible>
@@ -278,10 +278,14 @@
                   <Button Grid.Column="1" Classes="primary" Content="Tahsil et →" Command="{Binding RecordPaymentCommand}" MinWidth="112"/>
                 </Grid>
                 <WrapPanel>
-                  <Button Classes="chip" Content="Tamamını kapat" Command="{Binding FillFullBalanceCommand}" Margin="0,0,6,4"/>
-                  <Button Classes="chip" Content="+100 ₺" Command="{Binding AddQuickAmountCommand}" CommandParameter="100" Margin="0,0,6,4"/>
-                  <Button Classes="chip" Content="+500 ₺" Command="{Binding AddQuickAmountCommand}" CommandParameter="500" Margin="0,0,6,4"/>
-                  <Button Classes="chip" Content="+1.000 ₺" Command="{Binding AddQuickAmountCommand}" CommandParameter="1000" Margin="0,0,6,4"/>
+                  <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,0,10,4">
+                    <TextBlock Text="Tahsilat tarihi" Classes="caption" VerticalAlignment="Center"/>
+                    <DatePicker x:Name="PaymentDatePicker" SelectedDate="{Binding NewPaymentDate}" ToolTip.Tip="Geçmiş bir günde alınan tahsilat için tarihi değiştirin."/>
+                  </StackPanel>
+                  <Button Classes="chip" Content="Tamamını kapat" Command="{Binding FillFullBalanceCommand}" Margin="0,0,6,4" VerticalAlignment="Center"/>
+                  <Button Classes="chip" Content="+100 ₺" Command="{Binding AddQuickAmountCommand}" CommandParameter="100" Margin="0,0,6,4" VerticalAlignment="Center"/>
+                  <Button Classes="chip" Content="+500 ₺" Command="{Binding AddQuickAmountCommand}" CommandParameter="500" Margin="0,0,6,4" VerticalAlignment="Center"/>
+                  <Button Classes="chip" Content="+1.000 ₺" Command="{Binding AddQuickAmountCommand}" CommandParameter="1000" Margin="0,0,6,4" VerticalAlignment="Center"/>
                 </WrapPanel>
               </StackPanel>
 

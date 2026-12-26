@@ -123,17 +123,11 @@ public sealed class StringEqualsConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>Shows the amber overdue dot when a customer name appears in the overdue set.</summary>
+/// <summary>Shows the amber overdue dot when a customer id appears in the overdue set.</summary>
 public sealed class CustomerHasOverdueConverter : IMultiValueConverter
 {
     public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (values.Count < 2 || values[0] is not string name || string.IsNullOrEmpty(name)) return false;
-        return values[1] switch
-        {
-            HashSet<string> set => set.Contains(name),
-            IEnumerable<string> names => names.Contains(name),
-            _ => false,
-        };
+        return values.Count >= 2 && values[0] is int id && values[1] is IReadOnlySet<int> overdue && overdue.Contains(id);
     }
 }

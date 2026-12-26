@@ -201,7 +201,7 @@ public sealed partial class Ledger
         var today = Now.Date;
         return Debts(db).Include(d => d.Customer).AsNoTracking().Where(d => !d.IsVoided && d.DueDate < today)
             .ToList().Where(d => d.Outstanding > 0)
-            .Select(d => new OverdueSummary(d.Id, d.Customer!.Name, d.Outstanding, d.Date)).ToList();
+            .Select(d => new OverdueSummary(d.Id, d.CustomerId, d.Customer!.Name, d.Outstanding, d.Date)).ToList();
     }
 
     public void Backup(string destination)

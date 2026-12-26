@@ -72,6 +72,7 @@ UI itself remains Turkish.
   Customers with transaction history cannot be removed.
 - A customer's name, phone, and note can be edited on the Customer tab; the account identity and
   its transactions are preserved.
+- A collection is dated today by default and can be back-dated, but not before the debts it pays.
 - Voiding a debt and reversing a payment require a reason. The payment history shows how each
   payment was allocated to debts.
 - A person's personal debt list belongs to that person. The family total is the sum of the

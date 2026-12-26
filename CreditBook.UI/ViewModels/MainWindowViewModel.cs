@@ -35,6 +35,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private string newDebtDescription = "";
     [ObservableProperty] private DateTimeOffset newDebtDate = DateTimeOffset.Now;
     [ObservableProperty] private string newPaymentAmount = "";
+    [ObservableProperty] private DateTimeOffset newPaymentDate = DateTimeOffset.Now;
     [ObservableProperty] private decimal totalDebtOfSelectedCustomer;
     [ObservableProperty] private decimal familyTotalDebt;
     [ObservableProperty] private string errorMessage = "";
@@ -53,7 +54,8 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private bool isAddCustomerOpen;
     [ObservableProperty] private bool isPaymentMode = true;
     [ObservableProperty] private bool isDateFilterOpen;
-    [ObservableProperty] private HashSet<string> overdueCustomerNames = new(StringComparer.CurrentCultureIgnoreCase);
+    // Names are not unique; overdue state is always matched by customer id.
+    [ObservableProperty] private HashSet<int> overdueCustomerIds = new();
     [ObservableProperty] private int overdueVersion;
 
     public bool CanEdit => !IsBusy && IsReady;
@@ -77,9 +79,23 @@ public partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasSelectedCustomer));
         if (!_loadingSelection && !IsBusy)
         {
+            // A back-dated collection must not carry over to the next customer.
+            NewPaymentDate = DateTimeOffset.Now;
             ApplyAccount(null);
             _ = RefreshAsync();
         }
+    }
+
+    private DateTime _entryDay = DateTime.Today;
+
+    /// <summary>Entry dates left at their default follow the calendar while the app stays open overnight.</summary>
+    internal void RollEntryDates(DateTime today)
+    {
+        if (today.Date == _entryDay) return;
+        var now = new DateTimeOffset(today);
+        if (NewPaymentDate.Date == _entryDay) NewPaymentDate = now;
+        if (NewDebtDate.Date == _entryDay && NewDebtDueDate.Date == _entryDay.AddDays(30)) NewDebtDate = now;
+        _entryDay = today.Date;
     }
 
     private void ApplyFilter()
@@ -94,7 +110,7 @@ public partial class MainWindowViewModel : ViewModelBase
             filtered = CustomerQuickFilter switch
             {
                 "Borçlu" => filtered.Where(c => c.Balance > 0),
-                "Geciken" => filtered.Where(c => OverdueCustomerNames.Contains(c.Name)),
+                "Geciken" => filtered.Where(c => OverdueCustomerIds.Contains(c.Id)),
                 _ => filtered
             };
             filtered = filtered.Where(c => text.Length == 0
@@ -115,6 +131,7 @@ public partial class MainWindowViewModel : ViewModelBase
         if (IsBusy) return;
         IsBusy = true;
         ErrorMessage = "";
+        RollEntryDates(DateTime.Today);
         try { await LoadAsync(SelectedCustomer?.Id); IsReady = true; ScheduleBackup(); }
         catch (Exception ex)
         {
@@ -145,13 +162,13 @@ public partial class MainWindowViewModel : ViewModelBase
             Notifications.Add($"{n.CustomerName}: {n.Outstanding:N2} ₺ kalan borcun vadesi geçti (borç: {n.Date:dd.MM.yyyy}).");
             OverdueItems.Add(n);
         }
-        OverdueCustomerNames = state.overdue.Select(n => n.CustomerName).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        OverdueCustomerIds = state.overdue.Select(n => n.CustomerId).ToHashSet();
         OverdueVersion++;
         TotalReceivables = _allCustomers.Sum(c => c.Balance);
         TotalOverdueAmount = state.overdue.Sum(n => n.Outstanding);
         AllCustomerCount = _allCustomers.Count;
         IndebtedCustomerCount = _allCustomers.Count(c => c.Balance > 0);
-        OverdueCustomerCount = OverdueCustomerNames.Count;
+        OverdueCustomerCount = OverdueCustomerIds.Count;
         OnPropertyChanged(nameof(NotificationCount));
 
         _loadingSelection = true;
@@ -250,8 +267,10 @@ public partial class MainWindowViewModel : ViewModelBase
     }
     [RelayCommand] private Task RecordPaymentAsync()
     {
-        var customer = SelectedCustomer; var amount = NewPaymentAmount;
-        return customer is null ? Task.CompletedTask : MutateAsync(l => l.RecordPayment(customer.Id, ParseAmount(amount), DateTime.Now), () => NewPaymentAmount = "");
+        var customer = SelectedCustomer; var amount = NewPaymentAmount; var day = NewPaymentDate.Date;
+        // Today's collections keep the time of day; a back-dated one is recorded on its calendar day.
+        return customer is null ? Task.CompletedTask : MutateAsync(l => l.RecordPayment(customer.Id, ParseAmount(amount), day == DateTime.Today ? DateTime.Now : day),
+            () => { NewPaymentAmount = ""; NewPaymentDate = DateTimeOffset.Now; });
     }
     [RelayCommand] private Task SettleDebtAsync(DebtItemViewModel? item) => item is null ? Task.CompletedTask : MutateAsync(l => l.SettleDebt(item.Id));
     [ObservableProperty] private string operationReason = "";
@@ -295,14 +314,13 @@ public partial class MainWindowViewModel : ViewModelBase
             NewPaymentAmount = (current + increment).ToString("F2", culture).Replace(".", "");
     }
 
-    [RelayCommand] private void SelectCustomerByName(string? customerName)
+    [RelayCommand] private void SelectOverdueCustomer(OverdueSummary? overdue)
     {
-        if (string.IsNullOrWhiteSpace(customerName)) return;
+        if (overdue is null) return;
         IsNotificationPanelOpen = false;
         if (!string.Equals(CustomerQuickFilter, "Tümü", StringComparison.Ordinal)) CustomerQuickFilter = "Tümü";
         if (SearchText.Length > 0) SearchText = "";
-        var match = Customers.FirstOrDefault(c => string.Equals(c.Name, customerName, StringComparison.CurrentCultureIgnoreCase))
-            ?? _allCustomers.FirstOrDefault(c => string.Equals(c.Name, customerName, StringComparison.CurrentCultureIgnoreCase));
-        if (match is not null) SelectedCustomer = Customers.FirstOrDefault(c => c.Id == match.Id) ?? match;
+        var match = Customers.FirstOrDefault(c => c.Id == overdue.CustomerId);
+        if (match is not null) SelectedCustomer = match;
     }
 }

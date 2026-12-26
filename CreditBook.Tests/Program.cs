@@ -173,6 +173,27 @@ Test("Cancellation is dated and reason retained without rewriting historical bal
  Equal(50m,l.GetStatement(c,new DateTime(2026,1,1),new DateTime(2026,1,31)).ClosingBalance);
  Equal(0m,l.GetStatement(c,new DateTime(2026,2,1),new DateTime(2026,2,28)).ClosingBalance);Equal("Mükerrer kayıt",l.GetAccount(c).Debts.Single().VoidReason);
 });
+Test("Customers with the same name keep separate overdue state and notifications", () => {
+ var l=Open("same-name");var first=l.AddCustomer("Ahmet Yılmaz","05551234567");var second=l.AddCustomer("Ahmet Yılmaz","05551234568");l.AddDebt(second,500,null,DateTime.Today.AddDays(-60));
+ var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();
+ vm.SelectedCustomer=vm.Customers.Single(c=>c.Id==first);if(!SpinWait.SpinUntil(()=>!vm.IsBusy,TimeSpan.FromSeconds(5)))throw new Exception("Load timeout");
+ Equal(1,vm.OverdueCustomerCount);vm.CustomerQuickFilter="Geciken";Equal(second,vm.Customers.Single().Id);
+ vm.SelectOverdueCustomerCommand.Execute(vm.OverdueItems.Single());if(!SpinWait.SpinUntil(()=>!vm.IsBusy,TimeSpan.FromSeconds(5)))throw new Exception("Load timeout");
+ Equal(second,vm.SelectedCustomer!.Id);Equal(500m,vm.TotalDebtOfSelectedCustomer);
+});
+Test("Collections can be back-dated but not before the debt or into the future", () => {
+ var l=Open("payment-date");var c=l.AddCustomer("Ali","05551234567");l.AddDebt(c,100,null,DateTime.Today.AddDays(-5));
+ var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();
+ void Pay(string amount,int days){vm.NewPaymentAmount=amount;vm.NewPaymentDate=new DateTimeOffset(DateTime.Today.AddDays(days));vm.RecordPaymentCommand.ExecuteAsync(null).GetAwaiter().GetResult();}
+ Pay("10",-6);Equal(false,string.IsNullOrEmpty(vm.ErrorMessage));Pay("10",1);Equal(false,string.IsNullOrEmpty(vm.ErrorMessage));Equal(0,vm.Payments.Count);
+ Pay("40",-2);Equal("",vm.ErrorMessage);Equal(DateTime.Today.AddDays(-2),l.GetAccount(c).Payments.Single().Date);Equal(DateTime.Today,vm.NewPaymentDate.Date);
+});
+Test("Default entry dates follow the calendar overnight and keep chosen dates", () => {
+ var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(Open("entry-dates"));var tomorrow=DateTime.Today.AddDays(1);
+ vm.RollEntryDates(tomorrow);Equal(tomorrow,vm.NewPaymentDate.Date);Equal(tomorrow,vm.NewDebtDate.Date);Equal(tomorrow.AddDays(30),vm.NewDebtDueDate.Date);
+ vm.NewPaymentDate=new DateTimeOffset(tomorrow.AddDays(-3));vm.NewDebtDueDate=new DateTimeOffset(tomorrow.AddDays(7));
+ vm.RollEntryDates(tomorrow.AddDays(1));Equal(tomorrow.AddDays(-3),vm.NewPaymentDate.Date);Equal(tomorrow,vm.NewDebtDate.Date);Equal(tomorrow.AddDays(7),vm.NewDebtDueDate.Date);
+});
 ExportTests.Run(Test);
 BackupTests.Run(Test);
 DesktopTests.Run(Test);

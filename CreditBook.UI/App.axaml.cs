@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -37,6 +38,8 @@ public partial class App : Application
 
     public override void Initialize()
     {
+        // Amounts are entered in Turkish format, so they are shown that way on every system language.
+        CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
         AvaloniaXamlLoader.Load(this);
         ApplyAppearance(ReadAppearance());
     }

@@ -47,6 +47,8 @@ public static class DesktopTests
                         File.ReadAllText(themePath) != "system")
                         throw new Exception("System appearance did not restore platform theme tracking");
                     theme.SelectedIndex = 0;
+                    if (!window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "125,50 ₺"))
+                        throw new Exception("Amounts are not shown in Turkish format");
                     var dateFilters=window.GetVisualDescendants().OfType<CalendarDatePicker>().ToArray();
                     dateFilters[0].SelectedDate=DateTime.Today;Dispatcher.UIThread.RunJobs();
                     if(vm.FilterFrom?.Date!=DateTime.Today)throw new Exception("Date filter binding did not update");
