@@ -45,7 +45,7 @@ public sealed class BackupWindow : Window
         _error.Classes.Add("error");
         _notice.Classes.Add("success");
         _status.Classes.Add("muted");
-        _status.FontSize = 11;
+        _status.FontSize = 12;
 
         _panel.Children.Add(new TextBlock { Text = "Yedekleme ve kurtarma", FontSize = 22, FontWeight = FontWeight.SemiBold });
         _panel.Children.Add(Paragraph("Yerel kopyalar bilgisayarınızda, Drive kopyaları kurtarma anahtarınızla şifreli tutulur. Otomatik yedekleme uygulama açıkken ve defter değiştiğinde çalışır."));
@@ -122,14 +122,14 @@ public sealed class BackupWindow : Window
     private static Control Field(string label, Control field)
     {
         var stack = new StackPanel { Spacing = 4 };
-        stack.Children.Add(new TextBlock { Text = label, FontSize = 11, Classes = { "caption" } });
+        stack.Children.Add(new TextBlock { Text = label, FontSize = 12, Classes = { "caption" } });
         stack.Children.Add(field);
         return stack;
     }
 
     private static TextBlock Paragraph(string text)
     {
-        var paragraph = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 11 };
+        var paragraph = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 12 };
         paragraph.Classes.Add("caption");
         return paragraph;
     }

@@ -131,3 +131,10 @@ public sealed class CustomerHasOverdueConverter : IMultiValueConverter
         return values.Count >= 2 && values[0] is int id && values[1] is IReadOnlySet<int> overdue && overdue.Contains(id);
     }
 }
+
+/// <summary>True when the row's customer id is the one under the search cursor.</summary>
+public sealed class SameIdConverter : IMultiValueConverter
+{
+    public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
+        values.Count == 2 && values[0] is int id && values[1] is int cursor && id == cursor;
+}

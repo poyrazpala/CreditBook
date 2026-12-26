@@ -48,20 +48,23 @@ The desktop app uses the calm, editorial **Sakin Defter** ("Calm Ledger") interf
 surfaces, hairline borders, generous spacing, and a restrained green accent. The application
 UI itself remains Turkish.
 
-- **Themes:** a persistent three-way selector for Light, Dark, and System. The choice is saved in
-  the user's ApplicationData folder and restored on the next launch; System follows the
-  operating system's appearance.
-- **Customer sidebar:** a business-wide receivable/overdue micro-summary, search with sorting,
-  quick filters (All / Indebted / Overdue) with live counts, monogram avatars with overdue
-  indicators, and an expandable inline New Customer drawer.
-- **Account workspace:** balance, family-total, and payment-score summary cards above a unified
-  Quick Command Strip. The strip switches between Collection, with one-click quick amount chips
-  (full balance, +100 ₺, +500 ₺, +1.000 ₺), and New Debt entry with amount, optional description,
-  debt date, and due date.
-- **Navigation and ledger views:** Ctrl+K on Windows/Linux or ⌘K on macOS focuses quick customer
-  search. Underline tabs separate Debts, Collection history, Customer, Statement, and Related
-  accounts. Debt lists use pill filters with a collapsible date-range filter, and each row shows
-  a live due-date countdown badge and a partial-payment progress bar.
+- **Today screen:** shown while no customer is selected (and on launch): overdue accounts with
+  amount and days late, accounts due today or in the six days after, and today's collections.
+  Choosing a row opens the account; **Bugün** on the top bar goes back.
+- **Top bar and settings:** search, phone access and overdue stay on the bar; refresh, backup,
+  theme (Light, Dark, System) and text size (normal, large) are under **Ayarlar**. A backup error
+  shows on the bar. Theme and text size are saved in the user's ApplicationData folder.
+- **Customer sidebar:** receivable/overdue summary, search with sorting, quick filters
+  (All / Indebted / Overdue) with live counts, monogram avatars with overdue indicators, and an
+  expandable inline New Customer drawer.
+- **Account workspace:** balance, family-total and payment-score cards above the entry strip for
+  Collection (quick amount chips, and a preview of which debts the amount closes) or New Debt.
+  Dates are chosen with **Bugün / Dün / Başka gün**.
+- **Keyboard:** Ctrl+K / ⌘K focuses search, arrows move through the results, Enter opens the
+  account with the amount box focused, and Enter records the collection.
+- **Ledger views:** tabs for Debts, Collection history, Customer, Statement and Related accounts.
+  Each debt is one line with aligned amounts and a **Kapat** button; changing the due date and
+  voiding are in the row's **⋯** menu.
 - **Backup / Google Drive:** a card-organized settings and recovery window for local backups,
   the Google Drive connection, recovery-key handling, and restore.
 

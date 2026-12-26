@@ -19,7 +19,7 @@ internal static class LedgerDialogs
         if (due.HasValue)
         {
             var field = new StackPanel { Spacing = 4 };
-            field.Children.Add(new TextBlock { Text = "Yeni vade", FontSize = 11, Classes = { "caption" } });
+            field.Children.Add(new TextBlock { Text = "Yeni vade", FontSize = 12, Classes = { "caption" } });
             picker = new DatePicker { SelectedDate = new DateTimeOffset(due.Value) };
             field.Children.Add(picker);
             panel.Children.Add(field);
@@ -29,7 +29,7 @@ internal static class LedgerDialogs
             PlaceholderText = "İşlem gerekçesi (zorunlu)", AcceptsReturn = true, MinHeight = 84,
             TextWrapping = TextWrapping.Wrap
         };
-        var error = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 11 };
+        var error = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
         error.Classes.Add("error");
         panel.Children.Add(reason);
         panel.Children.Add(error);
@@ -84,7 +84,7 @@ internal static class LedgerDialogs
 
     private static TextBlock Caption(string text)
     {
-        var caption = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 11 };
+        var caption = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 12 };
         caption.Classes.Add("caption");
         return caption;
     }

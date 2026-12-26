@@ -478,6 +478,7 @@ public static class PhoneTests
             try
             {
                 vm.InitializeAsync().GetAwaiter().GetResult();
+                TestUi.Select(vm, customer);
                 Equal(true, vm.IsPhoneRunning);
                 var server = vm.GetPhoneServer();
                 var client = new Client(server);
@@ -511,6 +512,7 @@ public static class PhoneTests
             try
             {
                 vm.InitializeAsync().GetAwaiter().GetResult();
+                TestUi.Select(vm, customer);
                 vm.SetPhoneEnabledAsync(true).GetAwaiter().GetResult();
                 var server = vm.GetPhoneServer();
                 var client = new Client(server);
@@ -673,6 +675,7 @@ public static class PhoneTests
             var customer = Customer(rig.Ledger, 100);
             var vm = new MainWindowViewModel(rig.Ledger);
             vm.InitializeAsync().GetAwaiter().GetResult();
+            TestUi.Select(vm, customer);
             vm.CustomerQuickFilter = "Borçlu";
             Task refresh, payment;
             using (new WriteBlock(rig.Database))
@@ -734,6 +737,7 @@ public static class PhoneTests
             rig.Ledger.RecordPayment(customer, 40, DateTime.Now);
             var vm = new MainWindowViewModel(rig.Ledger);
             vm.InitializeAsync().GetAwaiter().GetResult();
+            TestUi.Select(vm, customer);
             vm.IsBusy = true;
             var export = Path.Combine(rig.Folder, "statement.csv");
             foreach (var action in new Func<Task>[] { () => vm.RestoreAsync(copy), () => vm.BackupNowAsync(false), () => vm.ExportAsync(export, false) })
@@ -751,6 +755,7 @@ public static class PhoneTests
             var customer = Customer(rig.Ledger, 100);
             var vm = new MainWindowViewModel(rig.Ledger);
             vm.InitializeAsync().GetAwaiter().GetResult();
+            TestUi.Select(vm, customer);
             vm.NewPaymentAmount = "10";
             Task first, second;
             using (new WriteBlock(rig.Database))
@@ -851,6 +856,8 @@ public static class PhoneTests
         {
             window.Show();
             Pump(() => vm.IsReady && !vm.IsBusy && vm.IsPhoneRunning);
+            vm.SelectedCustomer = vm.Customers.Single(c => c.Id == customer);
+            Pump(() => !vm.IsBusy);
             var server = vm.GetPhoneServer();
             var client = new Client(server);
             Status(200, client.Post("/api/pair", new { code = server.CreatePairing(true).Code, name = "x" }, null));

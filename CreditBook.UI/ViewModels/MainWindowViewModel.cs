@@ -73,7 +73,7 @@ public partial class MainWindowViewModel : ViewModelBase
     { _createLedger = createLedger; _enableBackups = enableBackups; _backupFactory = backupFactory; _phoneFactory = phoneFactory; }
     public Task InitializeAsync() => RefreshAsync();
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value) { SearchCursorId = 0; ApplyFilter(); }
     partial void OnCustomerQuickFilterChanged(string value) => ApplyFilter();
     partial void OnIsPaymentModeChanged(bool value) => OnPropertyChanged(nameof(IsDebtMode));
     partial void OnSelectedCustomerChanged(CustomerSummary? value)
@@ -83,8 +83,9 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             // A back-dated collection must not carry over to the next customer.
             NewPaymentDate = DateTimeOffset.Now;
+            IsPaymentOtherDay = false;
             ApplyAccount(null);
-            _ = RefreshAsync();
+            SelectionLoad = RefreshAsync();
         }
     }
 
@@ -123,6 +124,7 @@ public partial class MainWindowViewModel : ViewModelBase
             foreach (var customer in filtered) Customers.Add(customer);
             SelectedCustomer = Customers.FirstOrDefault(c => c.Id == id);
             if (SelectedCustomer is null) ApplyAccount(null);
+            KeepSearchCursor();
         }
         finally { _loadingSelection = false; }
     }
@@ -154,13 +156,12 @@ public partial class MainWindowViewModel : ViewModelBase
         _ledger ??= _createLedger();
         var customers = _ledger.GetCustomers();
         var id = customers.FirstOrDefault(c => c.Id == preferredId)?.Id;
-        if (!id.HasValue && preferredId is null) id = customers.FirstOrDefault()?.Id;
-        return new LedgerState(customers, id.HasValue ? _ledger.GetAccount(id.Value) : null, _ledger.GetOverdue());
+        return new LedgerState(customers, id.HasValue ? _ledger.GetAccount(id.Value) : null, _ledger.GetOverdue(), _ledger.GetToday());
     });
 
     private async Task LoadAsync(int? preferredId) => ApplyState(await ReadStateAsync(preferredId), keepSelection: false);
 
-    private sealed record LedgerState(IReadOnlyList<CustomerSummary> Customers, AccountSummary? Account, IReadOnlyList<OverdueSummary> Overdue);
+    private sealed record LedgerState(IReadOnlyList<CustomerSummary> Customers, AccountSummary? Account, IReadOnlyList<OverdueSummary> Overdue, TodaySummary Today);
 
     private void ApplyState(LedgerState state, bool keepSelection)
     {
@@ -182,6 +183,7 @@ public partial class MainWindowViewModel : ViewModelBase
         IndebtedCustomerCount = _allCustomers.Count(c => c.Balance > 0);
         OverdueCustomerCount = OverdueCustomerIds.Count;
         OnPropertyChanged(nameof(NotificationCount));
+        ApplyToday(state.Today);
 
         // A phone write can move the open account out of the quick filter; keep it open with its drafts.
         if (keepSelection && state.Account is { } open && CustomerQuickFilter switch
@@ -225,6 +227,9 @@ public partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedCustomerHasLowScore));
         OnPropertyChanged(nameof(RelativesSummaryText));
         OnPropertyChanged(nameof(HasSelectedCustomer));
+        // Stays false while a chosen account is still loading, so the screen does not flash.
+        IsTodayVisible = account is null && SelectedCustomer is null;
+        ApplyAccountDrafts(account);
     }
 
     private async Task MutateAsync(Action<Ledger> action, Action? onSuccess = null)
@@ -249,13 +254,17 @@ public partial class MainWindowViewModel : ViewModelBase
         finally { IsBusy = false; }
     }
 
-    [RelayCommand] private Task AddCustomerAsync()
+    [RelayCommand] private async Task AddCustomerAsync()
     {
         var name = NewCustomerName; var phone = NewCustomerPhone;
-        return MutateAsync(l => l.AddCustomer(name, phone), () =>
+        var fromToday = SelectedCustomer is null;
+        var added = 0;
+        await MutateAsync(l => added = l.AddCustomer(name, phone), () =>
         {
             NewCustomerName = ""; NewCustomerPhone = ""; IsAddCustomerOpen = false;
         });
+        // From the Today screen the new account opens, ready for its first debt.
+        if (fromToday && added != 0) await OpenAccountAsync(added);
     }
     [RelayCommand] private Task ArchiveCustomerAsync(CustomerSummary? customer) => customer is null
         ? Task.CompletedTask : MutateAsync(l => l.ArchiveCustomer(customer.Id));
@@ -274,13 +283,13 @@ public partial class MainWindowViewModel : ViewModelBase
         var customer = SelectedCustomer; var amount = NewDebtAmount; var description = NewDebtDescription; var date = NewDebtDate.Date;
         var due = NewDebtDueDate.Date;
         return customer is null ? Task.CompletedTask : MutateAsync(l => l.AddDebt(customer.Id, LedgerRules.ParseAmount(amount), description, date, due),
-            () => { NewDebtAmount = ""; NewDebtDescription = ""; NewDebtDate = DateTimeOffset.Now; NewDebtDueDate = NewDebtDate.AddDays(30); });
+            () => { NewDebtAmount = ""; NewDebtDescription = ""; IsDebtOtherDay = false; NewDebtDate = DateTimeOffset.Now; NewDebtDueDate = NewDebtDate.AddDays(30); });
     }
     [RelayCommand] private Task RecordPaymentAsync()
     {
         var customer = SelectedCustomer; var amount = NewPaymentAmount; var day = NewPaymentDate.Date;
         return customer is null ? Task.CompletedTask : MutateAsync(l => l.RecordPayment(customer.Id, LedgerRules.ParseAmount(amount), LedgerRules.PaymentDate(day, DateTime.Now)),
-            () => { NewPaymentAmount = ""; NewPaymentDate = DateTimeOffset.Now; });
+            () => { NewPaymentAmount = ""; IsPaymentOtherDay = false; NewPaymentDate = DateTimeOffset.Now; });
     }
     [RelayCommand] private Task SettleDebtAsync(DebtItemViewModel? item) => item is null ? Task.CompletedTask : MutateAsync(l => l.SettleDebt(item.Id, item.Outstanding));
     [ObservableProperty] private string operationReason = "";

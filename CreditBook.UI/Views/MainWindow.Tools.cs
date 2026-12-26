@@ -53,6 +53,7 @@ public partial class MainWindow
     }
     private async void OnBackupSettingsClick(object? sender,RoutedEventArgs e)
     {
+        SettingsButton.Flyout?.Hide();
         if(DataContext is not MainWindowViewModel vm)return;
         _refreshTimer.Stop();
         try {await vm.PauseAutomaticBackupsAsync();await new BackupWindow(vm).ShowDialog(this);vm.UpdateBackupStatus();}

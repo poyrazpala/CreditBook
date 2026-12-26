@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
+if (args is ["--screens", var screensFolder]) return Screens.Run(screensFolder);
+
 var failures = 0;
 void Test(string name, Action test) { try { test(); Console.WriteLine($"PASS {name}"); } catch(Exception e) { failures++; Console.WriteLine($"FAIL {name}: {e.Message}"); } }
 void Equal<T>(T expected, T actual) { if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw new Exception($"Expected {expected}, got {actual}"); }
@@ -61,7 +63,7 @@ Test("Reversing a payment preserves history and reopens original debts", () => {
 });
 Test("Viewmodel records customer-level payment and shows separate family total", () => {
  var l=Open("viewmodel");var c=l.AddCustomer("Ali","05551234567");l.AddDebt(c,100,null,DateTime.Today);
- var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();
+ var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();TestUi.Select(vm,c);
  vm.NewPaymentAmount="25";vm.RecordPaymentCommand.ExecuteAsync(null).GetAwaiter().GetResult();
  Equal(75m,vm.TotalDebtOfSelectedCustomer);Equal(75m,vm.FamilyTotalDebt);Equal(1,vm.Payments.Count);
  vm.NewPaymentAmount="999";vm.RecordPaymentCommand.ExecuteAsync(null).GetAwaiter().GetResult();
@@ -95,12 +97,12 @@ Test("Overdue reminders survive reopening", () => {
 });
 Test("Filtering selected customer clears stale debts and totals", () => {
  var l=Open("filter");var c=l.AddCustomer("Ali","05551234567");l.AddDebt(c,100,null,DateTime.Today);
- var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();vm.SearchText="missing";
+ var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();TestUi.Select(vm,c);vm.SearchText="missing";
  Equal<CustomerSummary?>(null,vm.SelectedCustomer);Equal(0m,vm.TotalDebtOfSelectedCustomer);Equal(0,vm.Debts.Count);
 });
 Test("Failed account switch clears old records and disables edits", () => {
  var l=Open("failed-switch");var a=l.AddCustomer("Ali","05551234567");var b=l.AddCustomer("Bora","05551234568");l.AddDebt(a,100,null,DateTime.Today);
- var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();
+ var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();TestUi.Select(vm,a);
  using(var db=new Microsoft.Data.Sqlite.SqliteConnection("Data Source="+Path.Combine(folder,"failed-switch.db"))) {db.Open();using var cmd=db.CreateCommand();cmd.CommandText="DROP TABLE Payments";cmd.ExecuteNonQuery();}
  vm.SelectedCustomer=vm.Customers.Single(c=>c.Id==b);
  if(!SpinWait.SpinUntil(()=>!vm.IsBusy,TimeSpan.FromSeconds(5)))throw new Exception("Load timeout");
@@ -142,7 +144,7 @@ Test("Only one desktop session may write a ledger", () => {
 });
 Test("Debt filters and sorting preserve full account totals and unsaved customer edits", () => {
  var l=Open("debt-filters");var c=l.AddCustomer("Ali","05551234567");l.AddDebt(c,30,"Eski",DateTime.Today.AddDays(-40));l.AddDebt(c,70,"Yeni",DateTime.Today);
- var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();vm.DebtFilter="Gecikmiş";
+ var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();TestUi.Select(vm,c);vm.DebtFilter="Gecikmiş";
  Equal(1,vm.Debts.Count);Equal(100m,vm.TotalDebtOfSelectedCustomer);vm.EditCustomerNote="Taslak";vm.RefreshAsync().GetAwaiter().GetResult();Equal("Taslak",vm.EditCustomerNote);
  vm.DebtFilter="Tümü";vm.DebtSort="Tutar (yüksekten)";Equal(70m,vm.Debts.First().Amount);vm.FilterFrom=DateTime.Today;Equal(1,vm.Debts.Count);Equal(100m,vm.TotalDebtOfSelectedCustomer);
 });
@@ -183,7 +185,7 @@ Test("Customers with the same name keep separate overdue state and notifications
 });
 Test("Collections can be back-dated but not before the debt or into the future", () => {
  var l=Open("payment-date");var c=l.AddCustomer("Ali","05551234567");l.AddDebt(c,100,null,DateTime.Today.AddDays(-5));
- var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();
+ var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();TestUi.Select(vm,c);
  void Pay(string amount,int days){vm.NewPaymentAmount=amount;vm.NewPaymentDate=new DateTimeOffset(DateTime.Today.AddDays(days));vm.RecordPaymentCommand.ExecuteAsync(null).GetAwaiter().GetResult();}
  Pay("10",-6);Equal(false,string.IsNullOrEmpty(vm.ErrorMessage));Pay("10",1);Equal(false,string.IsNullOrEmpty(vm.ErrorMessage));Equal(0,vm.Payments.Count);
  Pay("40",-2);Equal("",vm.ErrorMessage);Equal(DateTime.Today.AddDays(-2),l.GetAccount(c).Payments.Single().Date);Equal(DateTime.Today,vm.NewPaymentDate.Date);
@@ -198,6 +200,7 @@ ExportTests.Run(Test);
 BackupTests.Run(Test);
 PhoneTests.Run(Test);
 DesktopTests.Run(Test);
+UiExperimentTests.Run(Test);
 PhoneTests.RunWindow(Test);
 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 Directory.Delete(folder,true);

@@ -13,6 +13,9 @@ public partial class MainWindowViewModel
     private Task? _automaticBackup;
     private bool _automaticPaused;
     [ObservableProperty] private string backupStatusText = "Drive yedekleme henüz bağlanmadı.";
+    /// <summary>Shown on the top bar, because the backup menu is tucked away under Ayarlar.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasBackupError))] private string backupErrorText = "";
+    public bool HasBackupError => BackupErrorText.Length > 0;
     public BackupService GetBackupManager() => _backup ??= _backupFactory?.Invoke(_ledger!) ?? new BackupService(_ledger!.DatabasePath);
 
     private void ScheduleBackup()
@@ -35,13 +38,14 @@ public partial class MainWindowViewModel
             await Task.Run(async () => await GetBackupManager().RunDueAsync(_ledger!.GetRevision()));
             UpdateBackupStatus();
         }
-        catch (Exception ex) { BackupStatusText = "Yedekleme kontrol edilemedi: " + ex.Message; }
+        catch (Exception ex) { BackupStatusText = BackupErrorText = "Yedekleme kontrol edilemedi: " + ex.Message; }
     }
 
     public void UpdateBackupStatus()
     {
         if (_backup is null) return;
         var status = _backup.Status;
+        BackupErrorText = status.LastError ?? "";
         BackupStatusText = $"Yerel yedek: {FormatTime(status.LastLocalBackup)} · Drive: {FormatTime(status.LastCloudBackup)}" +
             (status.ConnectedEmail is null ? " · Google hesabı bağlı değil" : $" · {status.ConnectedEmail}") +
             (status.CloudPending ? " · Gönderim bekliyor" : "") +

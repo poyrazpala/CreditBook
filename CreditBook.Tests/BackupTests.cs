@@ -99,6 +99,7 @@ public static class BackupTests
             service.InitializeRecoveryKey();
             vm=new CreditBook.UI.ViewModels.MainWindowViewModel(()=>ledger,enableBackups:true,backupFactory:_=>service);
             await vm.InitializeAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            TestUi.Select(vm,customer);
             await cloud.UploadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert(!release.Task.IsCompleted);Assert(vm.CanEdit);Assert(!vm.IsBusy);
             vm.NewDebtAmount="25";vm.NewDebtDescription="Bağlantı beklerken satış";

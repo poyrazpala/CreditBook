@@ -34,7 +34,7 @@ public partial class MainWindowViewModel
     partial void OnDebtSortChanged(string value) => ApplyDebtFilter();
     partial void OnFilterFromChanged(DateTime? value) => ApplyDebtFilter();
     partial void OnFilterToChanged(DateTime? value) => ApplyDebtFilter();
-    partial void OnNewDebtDateChanged(DateTimeOffset value) => NewDebtDueDate = value.AddDays(30);
+    partial void OnNewDebtDateChanged(DateTimeOffset value) { NewDebtDueDate = value.AddDays(30); NotifyDebtDay(); }
 
     private void ApplyCustomerEditor(CustomerSummary? customer)
     {

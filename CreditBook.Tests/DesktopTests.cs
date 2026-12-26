@@ -30,6 +30,7 @@ public static class DesktopTests
                 try
                 {
                     window.Show();Pump(()=>!vm.IsBusy && vm.IsReady);
+                    vm.SelectedCustomer=vm.Customers.Single(c=>c.Id==customer);Pump(()=>!vm.IsBusy && vm.Debts.Count==1);
                     var theme = window.FindControl<ComboBox>("ThemeSelector")
                         ?? throw new Exception("Theme selector is missing");
                     if (theme.SelectedIndex != 1 || window.ActualThemeVariant != ThemeVariant.Dark)
@@ -49,10 +50,27 @@ public static class DesktopTests
                     theme.SelectedIndex = 0;
                     if (!window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "125,50 ₺"))
                         throw new Exception("Amounts are not shown in Turkish format");
-                    var dateFilters=window.GetVisualDescendants().OfType<CalendarDatePicker>().ToArray();
-                    dateFilters[0].SelectedDate=DateTime.Today;Dispatcher.UIThread.RunJobs();
+                    // Named: the entry strip has calendar pickers of its own.
+                    window.FindControl<CalendarDatePicker>("FilterFromPicker")!.SelectedDate=DateTime.Today;Dispatcher.UIThread.RunJobs();
                     if(vm.FilterFrom?.Date!=DateTime.Today)throw new Exception("Date filter binding did not update");
                     vm.ClearDebtFiltersCommand.Execute(null);
+                    var textSize = window.FindControl<ComboBox>("TextSizeSelector")
+                        ?? throw new Exception("Text size selector is missing");
+                    var textSizePath = Path.ChangeExtension(themePath, ".textsize");
+                    if (textSize.SelectedIndex != 0 || (double)Application.Current!.Resources["TextBody"]! != 14)
+                        throw new Exception("Text does not start at the normal size");
+                    textSize.SelectedIndex = 1;
+                    Dispatcher.UIThread.RunJobs();
+                    var amountText = window.GetVisualDescendants().OfType<TextBox>().First(t => t.PlaceholderText == "Tutar · ₺");
+                    if (File.ReadAllText(textSizePath) != "large" || amountText.FontSize != 16)
+                        throw new Exception("Large text was not applied and saved");
+                    var reopened = new CreditBook.UI.App(themePath);
+                    reopened.Initialize();
+                    if (!reopened.LargeText) throw new Exception("Saved text size was not restored");
+                    textSize.SelectedIndex = 0;
+                    Dispatcher.UIThread.RunJobs();
+                    if (File.ReadAllText(textSizePath) != "normal" || amountText.FontSize != 14)
+                        throw new Exception("Normal text size was not restored");
                     var tabs=window.GetVisualDescendants().OfType<TabControl>().Single();
                     foreach (var (themeIndex, variant) in new[] { (0, ThemeVariant.Light), (1, ThemeVariant.Dark) })
                     {
@@ -60,7 +78,7 @@ public static class DesktopTests
                         Dispatcher.UIThread.RunJobs();
                         if (window.ActualThemeVariant != variant)
                             throw new Exception($"Could not switch to {variant} appearance");
-                        foreach (var (width, height) in new[] { (1200d, 900d), (980d, 740d) })
+                        foreach (var (width, height) in new[] { (1200d, 900d), (980d, 700d) })
                         {
                             window.Width = width;
                             window.Height = height;

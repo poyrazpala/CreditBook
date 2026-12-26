@@ -31,8 +31,12 @@ public sealed class DebtItemViewModel(DebtSummary debt)
         }
     }
 
-    public bool HasPartialPayment => Amount > 0 && Outstanding > 0 && Outstanding < Amount;
-    public double PaidPercent => Amount <= 0 ? 0 : (double)Math.Clamp((Amount - Outstanding) / Amount * 100m, 0m, 100m);
+    // One-line row: state and due date share a badge, the rest is in the tooltip.
+    public string BadgeText => IsVoided || IsPaid ? Status : DueCountdownText;
+    public string Title => (Description ?? "Borç kaydı") + (IsVoided && VoidReason is { } reason ? $" · İptal: {reason}" : "");
+    public string Details => $"Borç #{Id} · {Title}{Environment.NewLine}Borç tarihi {Date:dd.MM.yyyy} · Vade {DueDate:dd.MM.yyyy}";
+    public bool ShowOriginalAmount => Amount != Outstanding;
+    public bool HasMenu => CanChangeDue || CanVoid;
 }
 public sealed class PaymentItemViewModel(PaymentSummary payment)
 {
