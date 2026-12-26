@@ -79,10 +79,10 @@ public sealed partial class PhoneServer : IAsyncDisposable
             });
             var app = builder.Build();
             app.Run(HandleAsync);
-            try { await app.StartAsync().ConfigureAwait(false); }
+            try { await OffCallerAsync(() => app.StartAsync()).ConfigureAwait(false); }
             catch (Exception ex)
             {
-                await app.DisposeAsync().ConfigureAwait(false);
+                await OffCallerAsync(() => app.DisposeAsync().AsTask()).ConfigureAwait(false);
                 if (ex is IOException or SocketException)
                     throw new IOException($"Telefon sunucusu {port} numaralı bağlantı noktasında açılamadı. Bu numarayı başka bir program veya ikinci bir CreditBook kullanıyor olabilir.", ex);
                 throw;
@@ -106,9 +106,9 @@ public sealed partial class PhoneServer : IAsyncDisposable
             await DrainAsync().ConfigureAwait(false);
             try
             {
-                try { await _app.StopAsync().ConfigureAwait(false); }
+                try { await OffCallerAsync(() => _app.StopAsync()).ConfigureAwait(false); }
                 catch (OperationCanceledException) { /* Connections still open after the timeout are dropped. */ }
-                await _app.DisposeAsync().ConfigureAwait(false);
+                await OffCallerAsync(() => _app.DisposeAsync().AsTask()).ConfigureAwait(false);
             }
             finally
             {
@@ -120,6 +120,9 @@ public sealed partial class PhoneServer : IAsyncDisposable
         }
         finally { _lifecycle.Release(); }
     }
+
+    // ASP.NET Core continues on the caller's context. On a UI thread that waits for the result, neither would ever finish.
+    private static Task OffCallerAsync(Func<Task> work) => Task.Run(work);
 
     public PhonePairing CreatePairing(bool canWrite)
     {

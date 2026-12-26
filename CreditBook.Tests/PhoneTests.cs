@@ -24,6 +24,12 @@ public static class PhoneTests
     private static string Today => DateTime.Today.ToString("yyyy-MM-dd");
 
     /// <summary>Real Kestrel on a free port, a temporary ledger and nothing else.</summary>
+    /// <summary>A UI thread that is busy waiting: nothing posted to it ever runs.</summary>
+    private sealed class BlockedContext : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state) { }
+    }
+
     private sealed class Rig : IDisposable
     {
         public string Folder { get; } = Path.Combine(Path.GetTempPath(), "creditbook-phone-" + Guid.NewGuid().ToString("N"));
@@ -144,6 +150,22 @@ public static class PhoneTests
 
     public static void Run(Action<string, Action> test)
     {
+        test("Phone server stops even when the caller blocks the UI thread", () =>
+        {
+            using var rig = new Rig();
+            rig.Connect();   // the phone's connection stays open
+            var before = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(new BlockedContext());
+            Task stop, start;
+            try
+            {
+                stop = rig.Server.StopAsync();
+                True(stop.Wait(TimeSpan.FromSeconds(15)), "Stopping waits for the blocked thread");
+                start = rig.Server.StartAsync(0);
+                True(start.Wait(TimeSpan.FromSeconds(15)), "Starting waits for the blocked thread");
+            }
+            finally { SynchronizationContext.SetSynchronizationContext(before); }
+        });
         test("Phone pairing rejects a wrong code", () =>
         {
             using var rig = new Rig();
