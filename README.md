@@ -172,6 +172,17 @@ Tests never touch the user's database; they run on temporary files. A failure re
 exit code. In environments with restricted package access, build with `-m:1` and
 `--disable-build-servers`.
 
+## macOS package
+
+```sh
+packaging/macos/build-dmg.sh 1.3.0
+```
+
+Writes `output/macos/CreditBook-<version>-macOS-Apple-Silicon.dmg` and never overwrites an existing
+file. The app carries its own .NET runtime and needs macOS 12 or newer on Apple Silicon. It is signed
+ad hoc and not notarized by Apple, so a downloaded copy has to be allowed once in System Settings →
+Privacy & Security.
+
 ## Next phase
 
 Reaching the ledger while the computer is off or asleep needs a hosted server with its own
