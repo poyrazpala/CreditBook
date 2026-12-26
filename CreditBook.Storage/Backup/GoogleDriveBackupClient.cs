@@ -32,12 +32,16 @@ public sealed class GoogleDriveBackupClient : IBackupCloud
             string? code=null;
             while(code==null) {
                 using var client=await listener.AcceptTcpClientAsync(ct);using var stream=client.GetStream();using var reader=new StreamReader(stream,Encoding.ASCII,false,1024,true);
-                var line=await reader.ReadLineAsync(ct);var path=line?.Split(' ').ElementAtOrDefault(1);
+                // Browsers open speculative connections that stay silent; they must not block the real callback.
+                string? line;using var idle=CancellationTokenSource.CreateLinkedTokenSource(ct);idle.CancelAfter(TimeSpan.FromSeconds(2));
+                try {line=await reader.ReadLineAsync(idle.Token);}
+                catch(Exception e) when(e is IOException||e is OperationCanceledException&&!ct.IsCancellationRequested) {continue;}
+                var path=line?.Split(' ').ElementAtOrDefault(1);
                 var uri=Uri.TryCreate("http://127.0.0.1"+path,UriKind.Absolute,out var parsed)?parsed:null;
                 var query=uri==null?new Dictionary<string,string>():ParseQuery(uri.Query);
                 var valid=uri?.AbsolutePath=="/callback/"&&query.GetValueOrDefault("state")==state;
                 var response=Encoding.UTF8.GetBytes(valid?"HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\nCreditBook: Bu pencereyi kapatabilirsiniz.":"HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\nInvalid callback");
-                await stream.WriteAsync(response,ct);
+                try {await stream.WriteAsync(response,ct);}catch(IOException) { /* The browser may already have closed the page. */ }
                 if(!valid)continue;
                 if(query.ContainsKey("error"))throw new InvalidOperationException("Google hesabına bağlantı onaylanmadı.");
                 code=query.GetValueOrDefault("code"); if(string.IsNullOrEmpty(code))throw new InvalidOperationException("Google yetkilendirme kodu eksik.");
@@ -57,7 +61,10 @@ public sealed class GoogleDriveBackupClient : IBackupCloud
             var refresh=root.TryGetProperty("refresh_token",out var refreshValue)?refreshValue.GetString():LoadToken()?.RefreshToken;
             if(string.IsNullOrEmpty(refresh))throw new InvalidOperationException("Google çevrimdışı erişim vermedi; yeniden onaylayın.");
             SaveToken(new Token(access,refresh,clock.GetUtcNow().AddSeconds(root.GetProperty("expires_in").GetInt32()),email,subject));folderId=null;
-        } finally {listener.Stop();}
+        }
+        catch(OperationCanceledException) when(timeout.IsCancellationRequested&&!cancellationToken.IsCancellationRequested)
+        { throw new InvalidOperationException("Google onayı beş dakika içinde tamamlanmadı; yeniden deneyin."); }
+        finally {listener.Stop();}
     }
     public async Task DisconnectAsync(CancellationToken cancellationToken=default)
     {
@@ -86,7 +93,34 @@ public sealed class GoogleDriveBackupClient : IBackupCloud
         throw new InvalidOperationException("Google yetkilendirmesi yenilenemedi.");
     }
     static async Task EnsureSuccess(HttpResponseMessage response,CancellationToken ct)
-    { if(!response.IsSuccessStatusCode) { await response.Content.LoadIntoBufferAsync(ct);throw new HttpRequestException("Google isteği başarısız ("+(int)response.StatusCode+").",null,response.StatusCode); } }
+    {
+        if(response.IsSuccessStatusCode)return;
+        var hint=Hint(await response.Content.ReadAsStringAsync(ct));
+        throw new HttpRequestException("Google isteği başarısız ("+(int)response.StatusCode+")."+(hint==null?"":" "+hint),null,response.StatusCode);
+    }
+    /// <summary>Maps Google's documented error codes to fixed advice; the response body itself is never shown or logged.</summary>
+    static string? Hint(string body)
+    {
+        var codes=new List<string?>();
+        try {
+            using var json=JsonDocument.Parse(body);
+            if(json.RootElement.ValueKind!=JsonValueKind.Object||!json.RootElement.TryGetProperty("error",out var error))return null;
+            if(error.ValueKind==JsonValueKind.String)codes.Add(error.GetString());
+            else if(error.ValueKind==JsonValueKind.Object)
+                foreach(var list in new[]{"errors","details"}) if(error.TryGetProperty(list,out var items)&&items.ValueKind==JsonValueKind.Array)
+                    foreach(var item in items.EnumerateArray()) if(item.ValueKind==JsonValueKind.Object&&item.TryGetProperty("reason",out var reason)&&reason.ValueKind==JsonValueKind.String)codes.Add(reason.GetString());
+        }catch(JsonException) {return null;}
+        return codes.Select(code=>code switch {
+            "invalid_client" or "unauthorized_client"=>"İstemci kimliği veya client secret hatalı; Google Cloud'daki Desktop app değerlerini yeniden girin.",
+            "invalid_grant"=>"Google izni sona ermiş veya geri alınmış; hesabı yeniden bağlayın.",
+            "invalid_request"=>"İstemci bilgileri eksik olabilir; client secret alanını kontrol edin.",
+            "accessNotConfigured" or "SERVICE_DISABLED"=>"Google Cloud projesinde Google Drive API etkin değil; etkinleştirip birkaç dakika sonra yeniden deneyin.",
+            "insufficientPermissions" or "ACCESS_TOKEN_SCOPE_INSUFFICIENT"=>"Drive dosya izni eksik; hesabı yeniden bağlayıp izni onaylayın.",
+            "storageQuotaExceeded"=>"Google Drive alanı dolu.",
+            "rateLimitExceeded" or "userRateLimitExceeded"=>"Google istekleri geçici olarak sınırladı; biraz sonra yeniden denenecek.",
+            _=>null
+        }).FirstOrDefault(text=>text!=null);
+    }
     async Task<string> Folder(CancellationToken ct)
     {
         if(folderId!=null)return folderId;

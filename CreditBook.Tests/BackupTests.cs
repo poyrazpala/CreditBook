@@ -83,6 +83,7 @@ public static class BackupTests
         });
         test("Automatic cloud upload leaves offline ledger editing available until the network returns", () => OfflineEditingDuringUpload().GetAwaiter().GetResult());
         test("Google desktop OAuth validates state and PKCE, refreshes tokens and restricts Drive writes", () => GoogleFlow().GetAwaiter().GetResult());
+        test("Google sign-in survives silent browser connections and explains Google's errors without leaking the response", () => GoogleErrors().GetAwaiter().GetResult());
     }
     static void Assert(bool value,[System.Runtime.CompilerServices.CallerLineNumber]int line=0) { if(!value) throw new Exception("Backup assertion failed at BackupTests.cs:"+line); }
     static void Reject(Action action) { try { action(); } catch(CryptographicException) { return; } throw new Exception("Expected cryptographic rejection"); }
@@ -110,6 +111,31 @@ public static class BackupTests
             if(vm is not null)await vm.PauseAutomaticBackupsAsync().WaitAsync(TimeSpan.FromSeconds(10));
             Directory.Delete(directory,true);
         }
+    }
+    static async Task GoogleErrors()
+    {
+        async Task<string> Message(HttpStatusCode status,string body)
+        {
+            using var http=new HttpClient(new FixedHttp(status,body));
+            var client=new GoogleDriveBackupClient(http,new MemorySecrets(),"test-errors",()=>new BackupOptions {GoogleClientId="desktop-client"});
+            try {
+                await client.ConnectAsync(async uri=> {
+                    var query=Parse(uri.Query);var redirect=new Uri(query["redirect_uri"]);
+                    // Chrome may connect ahead of the redirect and send nothing.
+                    var silent=new System.Net.Sockets.TcpClient();await silent.ConnectAsync(redirect.Host,redirect.Port);
+                    _=Task.Run(async()=> {using(silent)using(var local=new HttpClient())(await local.GetAsync(redirect+"?state="+Uri.EscapeDataString(query["state"])+"&code=auth-code")).Dispose();});
+                }).WaitAsync(TimeSpan.FromSeconds(20));
+            }catch(HttpRequestException e) {return e.Message;}
+            throw new Exception("Expected a Google error");
+        }
+        Assert((await Message(HttpStatusCode.Unauthorized,"{\"error\":\"invalid_client\",\"error_description\":\"private detail\"}")) is var client&&client.Contains("(401)")&&client.Contains("client secret")&&!client.Contains("private"));
+        Assert((await Message(HttpStatusCode.Forbidden,"{\"error\":{\"code\":403,\"message\":\"private detail\",\"errors\":[{\"reason\":\"accessNotConfigured\"}]}}")) is var api&&api.Contains("Drive API")&&!api.Contains("private"));
+        Assert(await Message(HttpStatusCode.BadGateway,"<html>private detail</html>")=="Google isteği başarısız (502).");
+    }
+    sealed class FixedHttp(HttpStatusCode status,string body) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancellationToken)=>
+            Task.FromResult(new HttpResponseMessage(status) {Content=new StringContent(body)});
     }
     static async Task GoogleFlow()
     {

@@ -14,6 +14,21 @@ OAuth sistem tarayıcısında açılır. İstemci rastgele portta yalnız `127.0
 
 Drive'da görünür **CreditBook Yedekleri** klasörü oluşturulur. Dosya ve klasörler uygulama özel metadata'sıyla işaretlenir. Listeleme/indirme/silme bu işaretle ve klasör üyeliğiyle sınırlandırılır; otomatik temizlik elle yedekleri silmez. Yeni bilgisayar aynı OAuth projesi/uygulaması ve aynı Google hesabını kullanmalıdır; farklı Google Cloud projesi `drive.file` ile eski uygulamanın dosyalarını göremez.
 
+## İlk canlı deneme
+
+1. İstemci kimliğini ve `client_secret` değerini **Yedek / Drive** penceresine girip ayarları kaydedin.
+2. Kurtarma anahtarını oluşturun ve bilgisayar dışında bir yere yazın.
+3. Google hesabını bağlayın, tarayıcıda Drive dosya iznini onaylayın. Onay beş dakika içinde tamamlanmalıdır.
+4. Elle bir Drive yedeği alın. Drive'da **CreditBook Yedekleri** klasöründe `.cbbackup` dosyası görünmelidir.
+5. Yedekleri listeleyip son yedeği geri yükleme önizlemesine kadar indirin; müşteri sayısı ve toplam bakiye defterle aynı olmalıdır. Denemek için geri yüklemeyi onaylamanız gerekmez.
+
+| Mesajdaki ipucu | Yapılacak iş |
+| --- | --- |
+| İstemci kimliği veya client secret hatalı | İstemci türü **Desktop app** olmalı; iki değeri yeniden kopyalayın |
+| Google Drive API etkin değil | API'yi aynı projede etkinleştirip birkaç dakika bekleyin |
+| Google izni sona ermiş | Hesabı yeniden bağlayın. Proje **Testing** durumundaysa izin 7 günde biter; sürekli kullanım için projeyi yayınlayın |
+| Drive dosya izni eksik | Yeniden bağlanıp izin kutusunu işaretleyin |
+
 ## Kurtarma anahtarı ve yeni bilgisayar
 
 İlk Drive yedeğinden önce kurtarma anahtarı oluşturun. Anahtar, token'lar ve varsa desktop istemci sırrı macOS Keychain, Windows Credential Manager veya Linux Secret Service kasasına yazılır. Linux'ta `secret-tool` ve çalışan Secret Service gerekir. Güvenli kasa bulunmazsa düz metin saklamaya geçilmez; yerel yedekler çalışmaya devam eder.
