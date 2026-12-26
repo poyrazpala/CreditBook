@@ -18,6 +18,18 @@ public partial class MainWindow
         try {var result=await LedgerDialogs.ReasonAsync(this,$"Borç #{debt.Id} iptal gerekçesi");if(result.HasValue)await vm.VoidWithReasonAsync(debt.Id,result.Value.Reason);}
         finally{_refreshTimer.Start();}
     }
+    private async void OnSettleClick(object? sender,RoutedEventArgs e)
+    {
+        if(DataContext is not MainWindowViewModel vm || vm.SelectedCustomer is not {} customer || sender is not Control {DataContext:DebtItemViewModel debt})return;
+        _refreshTimer.Stop();
+        try
+        {
+            // The confirmed row goes to the command, so its amount is what SettleDebt expects to still be open.
+            var question=$"{debt.Description ?? "Borç kaydı"} — {debt.Outstanding:N2} ₺ tahsil edilsin mi?{Environment.NewLine}Müşteri: {customer.Name}";
+            if(await LedgerDialogs.ConfirmAsync(this,"Borcu kapat",question))await vm.SettleDebtCommand.ExecuteAsync(debt);
+        }
+        finally{_refreshTimer.Start();}
+    }
     private async void OnReversePaymentClick(object? sender,RoutedEventArgs e)
     {
         if(DataContext is not MainWindowViewModel vm || sender is not Control {DataContext:PaymentItemViewModel payment})return;

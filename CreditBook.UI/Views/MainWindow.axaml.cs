@@ -54,9 +54,8 @@ public partial class MainWindow : Window
         }
         if (e.Key == Key.Escape && DataContext is MainWindowViewModel vm)
         {
-            if (vm.IsAddCustomerOpen) vm.IsAddCustomerOpen = false;
-            else if (vm.IsNotificationPanelOpen) vm.IsNotificationPanelOpen = false;
-            else return;
+            if (!vm.IsAddCustomerOpen) return;
+            vm.IsAddCustomerOpen = false;
             e.Handled = true;
         }
     }

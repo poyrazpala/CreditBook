@@ -48,23 +48,32 @@ The desktop app uses the calm, editorial **Sakin Defter** ("Calm Ledger") interf
 surfaces, hairline borders, generous spacing, and a restrained green accent. The application
 UI itself remains Turkish.
 
-- **Today screen:** shown while no customer is selected (and on launch): overdue accounts with
-  amount and days late, accounts due today or in the six days after, and today's collections.
-  Choosing a row opens the account; **Bugün** on the top bar goes back.
-- **Top bar and settings:** search, phone access and overdue stay on the bar; refresh, backup,
-  theme (Light, Dark, System) and text size (normal, large) are under **Ayarlar**. A backup error
-  shows on the bar. Theme and text size are saved in the user's ApplicationData folder.
+- **Today screen:** shown while no customer is selected (and on launch): overdue accounts with the
+  age of the oldest late debt and the debt count, accounts due today or in the six days after (what
+  is due today is shown apart from the 7-day sum), and today's collections. Choosing a row opens the
+  account. The outlined **Bugün** button on the top bar goes back and carries the number of overdue
+  accounts; overdue is always counted in accounts.
+- **Top bar and settings:** search and phone access stay on the bar; refresh, backup, theme (Light,
+  Dark, System) and text size (normal, large) are under **Ayarlar**. A backup error shows on the bar.
+  While no Drive account is connected, Ayarlar carries a warning dot and the backup entry says so.
+  Theme and text size are saved in the user's ApplicationData folder.
 - **Customer sidebar:** receivable/overdue summary, search with sorting, quick filters
   (All / Indebted / Overdue) with live counts, monogram avatars with overdue indicators, and an
   expandable inline New Customer drawer.
-- **Account workspace:** balance, family-total and payment-score cards above the entry strip for
-  Collection (quick amount chips, and a preview of which debts the amount closes) or New Debt.
-  Dates are chosen with **Bugün / Dün / Başka gün**.
+- **Account workspace:** one band with the name, balance, family total and payment score (coloured
+  by the İyi / Orta / Dikkat thresholds), above the entry strip for Collection (quick amount chips,
+  and a preview of which debts the amount closes) or New Debt. The low-score warning appears on New
+  Debt only. Dates are chosen with **Bugün / Dün / Başka gün**. An account is removed from its
+  Customer tab.
 - **Keyboard:** Ctrl+K / ⌘K focuses search, arrows move through the results, Enter opens the
   account with the amount box focused, and Enter records the collection.
 - **Ledger views:** tabs for Debts, Collection history, Customer, Statement and Related accounts.
-  Each debt is one line with aligned amounts and a **Kapat** button; changing the due date and
-  voiding are in the row's **⋯** menu.
+  The debt list opens on open debts (late ones included), oldest first — the order a collection pays
+  them — and returns to that when another customer is opened. Each debt is one row of at least 44 px
+  with its debt date and remaining amount (the original amount only when it differs). **Kapat** asks
+  for confirmation with the debt, customer and amount; Cancel has the focus and Esc cancels. The due
+  date is in the badge tooltip and at the top of the row's **⋯** menu, which also changes it or voids
+  the debt.
 - **Backup / Google Drive:** a card-organized settings and recovery window for local backups,
   the Google Drive connection, recovery-key handling, and restore.
 
@@ -109,8 +118,7 @@ Setup, certificate warnings, Tailscale and limits (in Turkish):
   kinship is not included.
 - Every debt has a due date, which defaults to 30 days after the debt date. The due day itself is
   not counted as late. The due date can be changed with a reason; the old and new due dates and
-  the time of the change are preserved. Notifications are regenerated from open debts and are not
-  lost permanently when the app closes.
+  the time of the change are preserved. Overdue state is computed from open debts each time it is read.
 - The score starts at 100: each overdue open debt is −10, a debt closed late is −25, and a debt
   closed on time is +5. The total is clamped to the 0–100 range. For old closed debts the payment
   date is unknown, so no score impact is calculated. Settling a debt again does not change the score.

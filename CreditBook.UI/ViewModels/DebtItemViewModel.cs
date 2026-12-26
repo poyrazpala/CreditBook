@@ -36,7 +36,8 @@ public sealed class DebtItemViewModel(DebtSummary debt)
     public string Title => (Description ?? "Borç kaydı") + (IsVoided && VoidReason is { } reason ? $" · İptal: {reason}" : "");
     public string Details => $"Borç #{Id} · {Title}{Environment.NewLine}Borç tarihi {Date:dd.MM.yyyy} · Vade {DueDate:dd.MM.yyyy}";
     public bool ShowOriginalAmount => Amount != Outstanding;
-    public bool HasMenu => CanChangeDue || CanVoid;
+    public string DueText => $"Vade {DueDate:dd.MM.yyyy}";
+    public string OriginalAmountText => $"ilk {Amount:N2} ₺";
 }
 public sealed class PaymentItemViewModel(PaymentSummary payment)
 {

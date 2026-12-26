@@ -209,7 +209,7 @@ public static class BackupTests
         }
         static HttpResponseMessage Json(object body)=>new(HttpStatusCode.OK) {Content=new StringContent(JsonSerializer.Serialize(body),Encoding.UTF8,"application/json")};
     }
-    sealed class FakeCloud : IBackupCloud
+    internal sealed class FakeCloud : IBackupCloud
     {
         public bool Offline;public Action? DuringUpload;public bool Connected=true;public Task? UploadGate;public TaskCompletionSource UploadStarted=new(TaskCreationOptions.RunContinuationsAsynchronously); public List<byte[]> Archives=[]; public string? ConnectedEmail=>Connected?"backup@example.com":null;
         public Task ConnectAsync(Func<Uri,Task> browser,CancellationToken ct=default)=>Task.CompletedTask;
@@ -220,5 +220,5 @@ public static class BackupTests
         public Task DeleteAsync(string id,CancellationToken ct=default)=>Task.CompletedTask;
     }
     sealed class TestClock(DateTimeOffset now) : TimeProvider { public DateTimeOffset Now=now; public override DateTimeOffset GetUtcNow()=>Now; }
-    sealed class MemorySecrets : ISecretStore { readonly Dictionary<string,string> values=[]; public string? Read(string name)=>values.GetValueOrDefault(name); public void Write(string name,string value)=>values[name]=value; public void Delete(string name)=>values.Remove(name); }
+    internal sealed class MemorySecrets : ISecretStore { readonly Dictionary<string,string> values=[]; public string? Read(string name)=>values.GetValueOrDefault(name); public void Write(string name,string value)=>values[name]=value; public void Delete(string name)=>values.Remove(name); }
 }

@@ -28,7 +28,8 @@ public static class Screens
             {
                 ((CreditBook.UI.App)Application.Current!).ChangeTextSize(large);
                 Application.Current!.RequestedThemeVariant = variant;
-                var vm = new MainWindowViewModel(ledger);
+                // Backups are off here; the made-up shop has no Drive account.
+                var vm = new MainWindowViewModel(ledger) { IsDriveDisconnected = true };
                 // The minimum height is lifted so that the small size is really captured.
                 var window = new MainWindow { DataContext = vm, MinHeight = 0, Width = width, Height = height };
                 void Shot(string name)
@@ -53,9 +54,20 @@ public static class Screens
                 Shot("3-borc");
                 vm.SetPaymentModeCommand.Execute(null);
                 vm.NewPaymentAmount = "";
-                vm.ToggleNotificationPanelCommand.Execute(null);
-                Shot("4-geciken");
-                vm.ToggleNotificationPanelCommand.Execute(null);
+                // The confirmation is a window of its own; it is captured and cancelled.
+                var close = window.GetVisualDescendants().OfType<Button>().First(b => b.IsEffectivelyVisible && b.Content as string == "Kapat");
+                close.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Pump(() => window.OwnedWindows.Count == 1);
+                var dialog = window.OwnedWindows[0];
+                using (var frame = dialog.CaptureRenderedFrame() ?? throw new Exception("Dialog did not render"))
+                    frame.Save(Path.Combine(output, $"8-kapat-onayi-{(int)width}x{(int)height}-{theme}{(large ? "-buyuk" : "")}.png"));
+                dialog.Close(false);
+                Pump(() => window.OwnedWindows.Count == 0);
+                vm.ShowTodayCommand.Execute(null);
+                Pump(() => !vm.IsBusy && vm.IsTodayVisible);
+                Shot("4-bugun");
+                vm.SelectedCustomer = vm.Customers.Single(c => c.Id == account);
+                Pump(() => !vm.IsBusy && vm.Debts.Count > 0);
                 vm.SetPaymentDayCommand.Execute("Başka");
                 vm.PaymentDay = DateTime.Today.AddDays(-5);
                 Shot("6-baska-gun");

@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CreditBook.Core;
 using CreditBook.Storage;
+using CreditBook.UI.Converters;
 
 namespace CreditBook.UI.ViewModels;
 
@@ -24,8 +25,6 @@ public partial class MainWindowViewModel : ViewModelBase
     public ObservableCollection<CustomerSummary> AvailableRelativeOptions { get; } = new();
     public ObservableCollection<DebtItemViewModel> Debts { get; } = new();
     public ObservableCollection<PaymentItemViewModel> Payments { get; } = new();
-    public ObservableCollection<string> Notifications { get; } = new();
-    public ObservableCollection<OverdueSummary> OverdueItems { get; } = new();
 
     [ObservableProperty] private CustomerSummary? selectedCustomer;
     [ObservableProperty] private CustomerSummary? selectedRelativeToAdd;
@@ -43,14 +42,15 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private string infoMessage = "";
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanEdit))] private bool isBusy;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanEdit))] private bool isReady;
-    [ObservableProperty] private bool isNotificationPanelOpen;
 
     // Calm-ledger micro summaries and quick UI state.
     [ObservableProperty] private decimal totalReceivables;
     [ObservableProperty] private decimal totalOverdueAmount;
     [ObservableProperty] private int allCustomerCount;
     [ObservableProperty] private int indebtedCustomerCount;
-    [ObservableProperty] private int overdueCustomerCount;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasOverdueAccounts), nameof(TodayButtonName))]
+    private int overdueCustomerCount;
     [ObservableProperty] private string customerQuickFilter = "Tümü";
     [ObservableProperty] private bool isAddCustomerOpen;
     [ObservableProperty] private bool isPaymentMode = true;
@@ -63,8 +63,12 @@ public partial class MainWindowViewModel : ViewModelBase
     public bool IsDebtMode => !IsPaymentMode;
     public bool HasSelectedCustomer => SelectedCustomer is not null;
     public string RelativesSummaryText => Relatives.Count == 0 ? "Yakın hesap bağlı değil" : $"{Relatives.Count} yakın hesap";
-    public bool SelectedCustomerHasLowScore => SelectedCustomer is { Score: < 50 };
-    public int NotificationCount => Notifications.Count;
+    public bool SelectedCustomerHasLowScore => SelectedCustomer is { Score: < ScoreLabelConverter.Medium };
+    public bool IsScoreGood => SelectedCustomer is { Score: >= ScoreLabelConverter.Good };
+    public bool IsScoreMedium => SelectedCustomer is { Score: >= ScoreLabelConverter.Medium and < ScoreLabelConverter.Good };
+    /// <summary>Overdue is counted in accounts everywhere, never in debts.</summary>
+    public bool HasOverdueAccounts => OverdueCustomerCount > 0;
+    public string TodayButtonName => HasOverdueAccounts ? $"Bugün, {OverdueCustomerCount} geciken hesap" : "Bugün";
 
     public MainWindowViewModel(Ledger ledger) : this(() => ledger, false) { }
     public MainWindowViewModel(Func<Ledger> createLedger, bool enableBackups = true,
@@ -168,13 +172,6 @@ public partial class MainWindowViewModel : ViewModelBase
         _allCustomers = state.Customers.ToList();
 
         // Refresh the calm-ledger summaries before the list filter so "Geciken" is accurate.
-        Notifications.Clear();
-        OverdueItems.Clear();
-        foreach (var n in state.Overdue)
-        {
-            Notifications.Add($"{n.CustomerName}: {n.Outstanding:N2} ₺ kalan borcun vadesi geçti (borç: {n.Date:dd.MM.yyyy}).");
-            OverdueItems.Add(n);
-        }
         OverdueCustomerIds = state.Overdue.Select(n => n.CustomerId).ToHashSet();
         OverdueVersion++;
         TotalReceivables = _allCustomers.Sum(c => c.Balance);
@@ -182,7 +179,6 @@ public partial class MainWindowViewModel : ViewModelBase
         AllCustomerCount = _allCustomers.Count;
         IndebtedCustomerCount = _allCustomers.Count(c => c.Balance > 0);
         OverdueCustomerCount = OverdueCustomerIds.Count;
-        OnPropertyChanged(nameof(NotificationCount));
         ApplyToday(state.Today);
 
         // A phone write can move the open account out of the quick filter; keep it open with its drafts.
@@ -211,6 +207,7 @@ public partial class MainWindowViewModel : ViewModelBase
         if (account is not null)
         {
             _allDebts = account.Debts.Select(d => new DebtItemViewModel(d)).ToList();
+            ResetDebtViewFor(account.Customer.Id);
             ApplyDebtFilter();
             foreach (var p in account.Payments) Payments.Add(new PaymentItemViewModel(p));
             foreach (var r in account.Relatives) Relatives.Add(r);
@@ -218,6 +215,9 @@ public partial class MainWindowViewModel : ViewModelBase
                 AvailableRelativeOptions.Add(c);
         }
         else _allDebts.Clear();
+        OnPropertyChanged(nameof(HasNoListedDebts));
+        OnPropertyChanged(nameof(IsScoreGood));
+        OnPropertyChanged(nameof(IsScoreMedium));
         DueDateHistory.Clear();
         if (account is not null)
             foreach (var change in account.DueDateChanges)
@@ -295,7 +295,6 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private string operationReason = "";
     [RelayCommand] private Task VoidDebtAsync(DebtItemViewModel? item) => item is null ? Task.CompletedTask : MutateAsync(l => l.VoidDebt(item.Id, OperationReason), () => OperationReason = "");
     [RelayCommand] private Task ReversePaymentAsync(PaymentItemViewModel? item) => item is null ? Task.CompletedTask : MutateAsync(l => l.ReversePayment(item.Id, OperationReason), () => OperationReason = "");
-    [RelayCommand] private void ToggleNotificationPanel() => IsNotificationPanelOpen = !IsNotificationPanelOpen;
     public Task BackupAsync(string destination) => MutateAsync(l => l.Backup(destination), () => InfoMessage = "Yedek alındı: " + destination);
 
     // Quick sidebar and command-strip actions.
@@ -333,13 +332,4 @@ public partial class MainWindowViewModel : ViewModelBase
             NewPaymentAmount = (current + increment).ToString("F2", culture).Replace(".", "");
     }
 
-    [RelayCommand] private void SelectOverdueCustomer(OverdueSummary? overdue)
-    {
-        if (overdue is null) return;
-        IsNotificationPanelOpen = false;
-        if (!string.Equals(CustomerQuickFilter, "Tümü", StringComparison.Ordinal)) CustomerQuickFilter = "Tümü";
-        if (SearchText.Length > 0) SearchText = "";
-        var match = Customers.FirstOrDefault(c => c.Id == overdue.CustomerId);
-        if (match is not null) SelectedCustomer = match;
-    }
 }

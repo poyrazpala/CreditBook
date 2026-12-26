@@ -16,8 +16,12 @@ public partial class MainWindowViewModel
     [ObservableProperty] private string editCustomerPhone = "";
     [ObservableProperty] private string editCustomerNote = "";
     [ObservableProperty] private string customerSort = "Ad";
-    [ObservableProperty] private string debtFilter = "Tümü";
-    [ObservableProperty] private string debtSort = "Tarih (yeniden)";
+    // By default: what is still owed, in the order a collection pays it off (LedgerRules.Allocate).
+    private const string DefaultDebtFilter = "Açık", DefaultDebtSort = "Tarih (eskiden)";
+    [ObservableProperty] private string debtFilter = DefaultDebtFilter;
+    [ObservableProperty] private string debtSort = DefaultDebtSort;
+    private int _debtViewCustomerId;
+    public bool HasNoListedDebts => HasSelectedCustomer && Debts.Count == 0;
     [ObservableProperty] private DateTime? filterFrom;
     [ObservableProperty] private DateTime? filterTo;
     [ObservableProperty] private DateTimeOffset statementFrom = new(DateTime.Today.AddDays(1 - DateTime.Today.Day));
@@ -67,9 +71,20 @@ public partial class MainWindowViewModel
             _ => rows.OrderByDescending(d => d.Date).ThenByDescending(d => d.Id)
         };
         Debts.Clear();foreach(var debt in rows) Debts.Add(debt);
+        OnPropertyChanged(nameof(HasNoListedDebts));
     }
 
-    [RelayCommand] private void ClearDebtFilters() { FilterFrom = null;FilterTo = null;DebtFilter = "Tümü"; }
+    /// <summary>A filter chosen for one customer would hide the next one's open debts.</summary>
+    private void ResetDebtViewFor(int customerId)
+    {
+        if (customerId == _debtViewCustomerId) return;
+        _debtViewCustomerId = customerId;
+        ClearDebtFilters();
+        DebtSort = DefaultDebtSort;
+        IsDateFilterOpen = false;
+    }
+
+    [RelayCommand] private void ClearDebtFilters() { FilterFrom = null;FilterTo = null;DebtFilter = DefaultDebtFilter; }
     public Task ChangeDueDateAsync(int debtId, DateTime due, string reason) => MutateAsync(l => l.ChangeDueDate(debtId,due,reason));
     public Task VoidWithReasonAsync(int debtId, string reason) => MutateAsync(l => l.VoidDebt(debtId, reason));
     public Task ReverseWithReasonAsync(int paymentId, string reason) => MutateAsync(l => l.ReversePayment(paymentId, reason));

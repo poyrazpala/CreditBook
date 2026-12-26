@@ -91,6 +91,8 @@ internal static class AvatarTint
 /// <summary>Payment-history score wording: ≥80 İyi, ≥50 Orta, below that Dikkat.</summary>
 public sealed class ScoreLabelConverter : IValueConverter
 {
+    public const int Good = 80, Medium = 50;
+
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         var score = value switch
@@ -103,8 +105,8 @@ public sealed class ScoreLabelConverter : IValueConverter
         return score switch
         {
             null => "—",
-            >= 80 => "İyi",
-            >= 50 => "Orta",
+            >= Good => "İyi",
+            >= Medium => "Orta",
             _ => "Dikkat",
         };
     }

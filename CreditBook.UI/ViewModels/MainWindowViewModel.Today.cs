@@ -10,7 +10,7 @@ using CreditBook.Core;
 
 namespace CreditBook.UI.ViewModels;
 
-public sealed record TodayRow(int CustomerId, string Name, string? Phone, decimal Amount, string When);
+public sealed record TodayRow(int CustomerId, string Name, string? Phone, string Amount, string When);
 
 /// <summary>Today screen, entry-date buttons, collection preview and search cursor.</summary>
 public partial class MainWindowViewModel
@@ -31,12 +31,21 @@ public partial class MainWindowViewModel
     {
         var culture = CultureInfo.GetCultureInfo("tr-TR");
         TodayTitle = DateTime.Today.ToString("d MMMM yyyy, dddd", culture);
+        string Money(decimal amount) => amount.ToString("N2", culture) + " ₺";
+        string After(int days) => days == 0 ? "Bugün" : days == 1 ? "Yarın" : $"{days} gün sonra";
         TodayOverdue.Clear();
-        foreach (var a in today.Overdue) TodayOverdue.Add(new(a.CustomerId, a.Name, a.Phone, a.Amount, $"{a.Days} gün gecikti"));
+        foreach (var a in today.Overdue)
+            TodayOverdue.Add(new(a.CustomerId, a.Name, a.Phone, Money(a.Amount), $"en eskisi {a.Days} gün · {a.Count} borç"));
         TodayDueSoon.Clear();
         foreach (var a in today.DueSoon)
-            TodayDueSoon.Add(new(a.CustomerId, a.Name, a.Phone, a.Amount,
-                a.Days == 0 ? "Bugün" : a.Days == 1 ? "Yarın" : $"{a.Days} gün sonra"));
+        {
+            // A sum over several days must not read as if all of it were due on the nearest one.
+            var mixed = a.LastDays != a.Days;
+            var when = !mixed ? After(a.Days) + (a.Count > 1 ? $" · {a.Count} borç" : "")
+                : a.Days == 0 ? "Bugün " + Money(a.TodayAmount)
+                : $"en yakını {After(a.Days).ToLower(culture)} · {a.Count} borç";
+            TodayDueSoon.Add(new(a.CustomerId, a.Name, a.Phone, mixed ? "7 günde " + Money(a.Amount) : Money(a.Amount), when));
+        }
         TodayOverdueTotal = today.Overdue.Sum(a => a.Amount);
         TodayDueSoonTotal = today.DueSoon.Sum(a => a.Amount);
         CollectedToday = today.CollectedToday;

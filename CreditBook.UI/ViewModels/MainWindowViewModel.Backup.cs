@@ -16,6 +16,10 @@ public partial class MainWindowViewModel
     /// <summary>Shown on the top bar, because the backup menu is tucked away under Ayarlar.</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasBackupError))] private string backupErrorText = "";
     public bool HasBackupError => BackupErrorText.Length > 0;
+    /// <summary>Set once the backup state has been read and no Drive account is connected.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(SettingsButtonName), nameof(DriveMenuText))] private bool isDriveDisconnected;
+    public string SettingsButtonName => IsDriveDisconnected ? "Ayarlar, Drive yedekleme bağlı değil" : "Ayarlar";
+    public string DriveMenuText => IsDriveDisconnected ? "Yedek / Drive ayarları · Bağlı değil" : "Yedek / Drive ayarları";
     public BackupService GetBackupManager() => _backup ??= _backupFactory?.Invoke(_ledger!) ?? new BackupService(_ledger!.DatabasePath);
 
     private void ScheduleBackup()
@@ -45,6 +49,7 @@ public partial class MainWindowViewModel
     {
         if (_backup is null) return;
         var status = _backup.Status;
+        IsDriveDisconnected = status.ConnectedEmail is null;
         BackupErrorText = status.LastError ?? "";
         BackupStatusText = $"Yerel yedek: {FormatTime(status.LastLocalBackup)} · Drive: {FormatTime(status.LastCloudBackup)}" +
             (status.ConnectedEmail is null ? " · Google hesabı bağlı değil" : $" · {status.ConnectedEmail}") +

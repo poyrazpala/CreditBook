@@ -1,7 +1,11 @@
 namespace CreditBook.Core;
 
-/// <summary>One person on the Today screen. Days is days late, or days left until the due date.</summary>
-public record TodayAccount(int CustomerId, string Name, string? Phone, decimal Amount, int Days);
+/// <summary>
+/// One person on the Today screen. Days is days late (the oldest debt), or days left until the nearest due date.
+/// Count is how many debts Amount adds up; LastDays is the other end of their range; TodayAmount is what is due today.
+/// </summary>
+public record TodayAccount(int CustomerId, string Name, string? Phone, decimal Amount, int Days,
+    int Count, int LastDays, decimal TodayAmount);
 
 public record TodaySummary(IReadOnlyList<TodayAccount> Overdue, IReadOnlyList<TodayAccount> DueSoon,
     decimal CollectedToday, int CollectionCount)
@@ -24,7 +28,8 @@ public static class TodayBoard
         List<TodayAccount> Group(Func<DebtRecord, bool> wanted, Func<DateTime, int> days) => open.Where(wanted)
             .GroupBy(d => d.CustomerId)
             .Select(g => new TodayAccount(g.Key, people[g.Key].Name, people[g.Key].Phone,
-                g.Sum(d => d.Outstanding), days(g.Min(d => d.DueDate.Date))))
+                g.Sum(d => d.Outstanding), days(g.Min(d => d.DueDate.Date)), g.Count(), days(g.Max(d => d.DueDate.Date)),
+                g.Where(d => d.DueDate.Date == today).Sum(d => d.Outstanding)))
             .ToList();
 
         var overdue = Group(d => d.DueDate.Date < today, due => (today - due).Days)

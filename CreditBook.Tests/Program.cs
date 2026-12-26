@@ -180,7 +180,8 @@ Test("Customers with the same name keep separate overdue state and notifications
  var vm=new CreditBook.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();
  vm.SelectedCustomer=vm.Customers.Single(c=>c.Id==first);if(!SpinWait.SpinUntil(()=>!vm.IsBusy,TimeSpan.FromSeconds(5)))throw new Exception("Load timeout");
  Equal(1,vm.OverdueCustomerCount);vm.CustomerQuickFilter="Geciken";Equal(second,vm.Customers.Single().Id);
- vm.SelectOverdueCustomerCommand.Execute(vm.OverdueItems.Single());if(!SpinWait.SpinUntil(()=>!vm.IsBusy,TimeSpan.FromSeconds(5)))throw new Exception("Load timeout");
+ vm.ShowTodayCommand.Execute(null);if(!SpinWait.SpinUntil(()=>!vm.IsBusy,TimeSpan.FromSeconds(5)))throw new Exception("Load timeout");
+ vm.OpenAccountAsync(vm.TodayOverdue.Single().CustomerId).GetAwaiter().GetResult();
  Equal(second,vm.SelectedCustomer!.Id);Equal(500m,vm.TotalDebtOfSelectedCustomer);
 });
 Test("Collections can be back-dated but not before the debt or into the future", () => {

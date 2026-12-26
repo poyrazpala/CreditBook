@@ -58,8 +58,10 @@ internal static class LedgerDialogs
         panel.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, FontSize = 12 });
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-        var cancel = new Button { Content = "Vazgeç" };
+        // Cancelling is the safe answer: it has the focus, and Esc chooses it too.
+        var cancel = new Button { Content = "Vazgeç", IsCancel = true };
         cancel.Click += (_, _) => dialog.Close(false);
+        dialog.Opened += (_, _) => cancel.Focus();
         var ok = new Button { Content = "Onayla" };
         ok.Classes.Add("primary");
         ok.Click += (_, _) => dialog.Close(true);

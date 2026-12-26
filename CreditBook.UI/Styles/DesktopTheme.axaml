@@ -98,6 +98,9 @@
   <Style Selector="TextBlock.error">
     <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
   </Style>
+  <Style Selector="TextBlock.warning">
+    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+  </Style>
   <Style Selector="TextBlock.success">
     <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
   </Style>
@@ -227,6 +230,15 @@
     <Setter Property="MinHeight" Value="27"/>
     <Setter Property="Padding" Value="9,4"/>
     <Setter Property="FontSize" Value="{DynamicResource TextButton}"/>
+  </Style>
+
+  <!-- The way back to the Today screen stands out on the top bar. -->
+  <Style Selector="Button.today">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
+  </Style>
+  <Style Selector="Button.today.active">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
   </Style>
 
   <!-- Pill filters -->
@@ -380,7 +392,8 @@
     <Setter Property="FontSize" Value="{DynamicResource TextBody}"/>
     <Setter Property="FontWeight" Value="Medium"/>
     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-    <Setter Property="Padding" Value="11,9,11,0"/>
+    <Setter Property="Padding" Value="11,6,11,0"/>
+    <Setter Property="MinHeight" Value="32"/>
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="PART_LayoutRoot" Background="Transparent" Padding="{TemplateBinding Padding}">
@@ -392,7 +405,7 @@
                               VerticalContentAlignment="Center"
                               TextElement.Foreground="{TemplateBinding Foreground}"/>
             <Border Grid.Row="1" Name="PART_Underline" Height="2" CornerRadius="1"
-                    Background="{DynamicResource AccentBrush}" IsVisible="False" Margin="0,7,0,0"/>
+                    Background="{DynamicResource AccentBrush}" IsVisible="False" Margin="0,4,0,0"/>
           </Grid>
         </Border>
       </ControlTemplate>

@@ -29,12 +29,12 @@
             <TextBlock Text="{Binding Phone}" Classes="caption"/>
           </StackPanel>
           <TextBlock Grid.Column="1" Text="{Binding When}" Classes="caption" VerticalAlignment="Center"/>
-          <TextBlock Grid.Column="2" Classes="money" Text="{Binding Amount, StringFormat='{}{0:N2} ₺'}" FontWeight="SemiBold"/>
+          <TextBlock Grid.Column="2" Classes="money" Text="{Binding Amount}" FontWeight="SemiBold"/>
         </Grid>
       </Button>
     </DataTemplate>
   </Window.Resources>
-  <Grid RowDefinitions="Auto,Auto,Auto,*">
+  <Grid RowDefinitions="Auto,Auto,*">
     <!-- Quiet top bar -->
     <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="20,0" MinHeight="54">
       <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
@@ -44,8 +44,15 @@
                       Data="F0 M5,2 H20 V19 H6 A3,3 0 0 1 3,16 V5 A3,3 0 0 1 6,2 Z M6,4 A1,1 0 0 0 5,5 V13 A3,3 0 0 1 6,13 H18 V4 Z M6,15 A1,1 0 0 0 6,17 H18 V15 Z M8,6 H15 V7.5 H8 Z M8,9 H13 V10.5 H8 Z"/>
           </Border>
           <TextBlock Text="CreditBook" FontSize="{DynamicResource TextHeading}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-          <Button x:Name="TodayButton" Classes="pill" Classes.active="{Binding IsTodayVisible}" Content="Bugün" Command="{Binding ShowTodayCommand}"
-                  IsEnabled="{Binding CanEdit}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+          <Button x:Name="TodayButton" Classes="today" Classes.active="{Binding IsTodayVisible}" Command="{Binding ShowTodayCommand}"
+                  IsEnabled="{Binding CanEdit}" Margin="10,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="{Binding TodayButtonName}">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <TextBlock Text="Bugün" FontSize="{DynamicResource TextButton}" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
+              <Border x:Name="OverdueBadge" Classes="badge warning" IsVisible="{Binding HasOverdueAccounts}" ToolTip.Tip="Geciken hesap sayısı">
+                <TextBlock Text="{Binding OverdueCustomerCount}"/>
+              </Border>
+            </StackPanel>
+          </Button>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
           <Button x:Name="BackupErrorButton" Classes="small danger" Content="Yedek hatası" IsVisible="{Binding HasBackupError}" Click="OnBackupSettingsClick"
@@ -57,20 +64,17 @@
               <TextBlock Text="Telefon" FontSize="{DynamicResource TextButton}"/>
             </StackPanel>
           </Button>
-          <Button Classes="pill" Command="{Binding ToggleNotificationPanelCommand}" VerticalAlignment="Center"
-                  Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningLineBrush}" Foreground="{DynamicResource WarningBrush}">
-            <StackPanel Orientation="Horizontal" Spacing="4">
-              <TextBlock Text="Geciken ·" FontSize="{DynamicResource TextButton}" Foreground="{DynamicResource WarningBrush}"/>
-              <TextBlock Text="{Binding NotificationCount}" FontSize="{DynamicResource TextButton}" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}"/>
+          <Button x:Name="SettingsButton" Classes="pill" VerticalAlignment="Center" AutomationProperties.Name="{Binding SettingsButtonName}">
+            <StackPanel Orientation="Horizontal" Spacing="5">
+              <Ellipse x:Name="DriveWarningDot" Width="7" Height="7" Fill="{DynamicResource WarningBrush}" IsVisible="{Binding IsDriveDisconnected}" VerticalAlignment="Center"/>
+              <TextBlock Text="Ayarlar ▾" FontSize="{DynamicResource TextButton}"/>
             </StackPanel>
-          </Button>
-          <Button x:Name="SettingsButton" Classes="pill" Content="Ayarlar ▾" VerticalAlignment="Center">
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight">
-                <StackPanel Spacing="6" Width="230">
+                <StackPanel Spacing="6" Width="290">
                   <Button Classes="quiet" Content="Yenile" Command="{Binding RefreshCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"/>
                   <Button Classes="quiet" Content="Yedek al" Click="OnBackupClick" IsEnabled="{Binding CanEdit}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"/>
-                  <Button Classes="quiet" Content="Yedek / Drive ayarları" Click="OnBackupSettingsClick" IsEnabled="{Binding CanEdit}" ToolTip.Tip="{Binding BackupStatusText}"
+                  <Button x:Name="DriveSettingsButton" Classes="quiet" Content="{Binding DriveMenuText}" Click="OnBackupSettingsClick" IsEnabled="{Binding CanEdit}" ToolTip.Tip="{Binding BackupStatusText}"
                           HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"/>
                   <TextBlock Text="Görünüm" Classes="caption" Margin="9,6,0,0"/>
                   <ComboBox x:Name="ThemeSelector" SelectionChanged="OnThemeSelectionChanged" HorizontalAlignment="Stretch" AutomationProperties.Name="Görünüm">
@@ -98,35 +102,7 @@
       <TextBlock Text="{Binding InfoMessage}" IsVisible="{Binding InfoMessage, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource SuccessBrush}" TextWrapping="Wrap" FontSize="{DynamicResource TextSmall}" Margin="0,5"/>
     </StackPanel>
 
-    <!-- Overdue notification drawer -->
-    <Border Grid.Row="2" IsVisible="{Binding IsNotificationPanelOpen}" Background="{DynamicResource WarningSoftBrush}"
-            BorderBrush="{DynamicResource WarningLineBrush}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="22,8,22,0">
-      <Grid RowDefinitions="Auto,Auto" RowSpacing="7">
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Text="Vadesi geçen açık borçlar" FontWeight="SemiBold" FontSize="{DynamicResource TextBody}" Foreground="{DynamicResource WarningBrush}"/>
-          <Button Grid.Column="1" Classes="quiet small" Content="Kapat" Command="{Binding ToggleNotificationPanelCommand}"/>
-        </Grid>
-        <ScrollViewer Grid.Row="1" MaxHeight="150" VerticalScrollBarVisibility="Auto">
-          <ItemsControl ItemsSource="{Binding OverdueItems}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="core:OverdueSummary">
-                <Button Classes="quiet" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
-                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectOverdueCustomerCommand}"
-                        CommandParameter="{Binding}">
-                  <Grid ColumnDefinitions="*,170,100" ColumnSpacing="12">
-                    <TextBlock Text="{Binding CustomerName}" FontWeight="Medium" FontSize="{DynamicResource TextBody}" Foreground="{DynamicResource WarningBrush}"/>
-                    <TextBlock Grid.Column="1" Classes="money" Text="{Binding Outstanding, StringFormat='{}{0:N2} ₺'}" Foreground="{DynamicResource WarningBrush}"/>
-                    <TextBlock Grid.Column="2" Text="{Binding Date, StringFormat='{}{0:dd.MM.yyyy}'}" Classes="caption money"/>
-                  </Grid>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
-      </Grid>
-    </Border>
-
-    <Grid Grid.Row="3" ColumnDefinitions="272,*" IsEnabled="{Binding CanEdit}">
+    <Grid Grid.Row="2" ColumnDefinitions="272,*" IsEnabled="{Binding CanEdit}">
       <!-- Left sidebar -->
       <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
         <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="12,12,12,10" RowSpacing="9">
@@ -292,109 +268,99 @@
       </ScrollViewer>
 
       <!-- Detail canvas -->
-      <ScrollViewer x:Name="AccountView" IsVisible="{Binding !IsTodayVisible}" Grid.Column="1" Margin="20,14,16,12" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="10" Margin="0,0,4,4">
-          <!-- Header -->
-          <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,2">
-            <StackPanel Spacing="4">
-              <TextBlock Text="{Binding SelectedCustomer.Name, TargetNullValue='Müşteri hesabı'}" FontSize="{DynamicResource TextTitle}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-              <StackPanel Orientation="Horizontal" Spacing="7">
-                <Border Classes="badge" IsVisible="{Binding SelectedCustomer.Phone, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}">
-                  <TextBlock Text="{Binding SelectedCustomer.Phone}"/>
-                </Border>
-                <Border Classes="badge" IsVisible="{Binding HasSelectedCustomer}">
-                  <TextBlock Text="{Binding RelativesSummaryText}"/>
-                </Border>
-              </StackPanel>
+      <ScrollViewer x:Name="AccountView" IsVisible="{Binding !IsTodayVisible}" Grid.Column="1" Margin="18,8,14,8" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="8" Margin="0,0,4,4">
+          <!-- One band: who, and the three figures -->
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="{Binding SelectedCustomer.Name, TargetNullValue='Müşteri hesabı'}" FontSize="{DynamicResource TextHeading}" FontWeight="SemiBold"
+                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SelectedCustomer.Name}"/>
+              <TextBlock Text="{Binding SelectedCustomer.Phone}" Classes="caption"/>
+              <TextBlock Text="{Binding RelativesSummaryText}" IsVisible="{Binding HasSelectedCustomer}" Classes="caption" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
-            <Button Grid.Column="1" Classes="quiet small" Content="Hesabı kaldır" Command="{Binding ArchiveCustomerCommand}"
-                    CommandParameter="{Binding SelectedCustomer}" IsVisible="{Binding HasSelectedCustomer}" VerticalAlignment="Top" Margin="10,2,0,0"
-                    ToolTip.Tip="Yalnızca işlem geçmişi olmayan müşteri hesapları kaldırılabilir."/>
-          </Grid>
-
-          <!-- Verdict row -->
-          <Grid ColumnDefinitions="1.2*,*,*" ColumnSpacing="10">
-            <Border CornerRadius="12" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentLineBrush}" BorderThickness="1" Padding="13,9">
-              <StackPanel Spacing="4">
+            <Border Grid.Column="1" CornerRadius="10" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentLineBrush}" BorderThickness="1" Padding="10,5">
+              <StackPanel Spacing="1" VerticalAlignment="Center">
                 <TextBlock Text="Kişisel bakiye" Classes="caption"/>
-                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
-                  <TextBlock Text="{Binding TotalDebtOfSelectedCustomer, StringFormat='{}{0:N2} ₺'}" FontSize="{DynamicResource TextAmount}" FontWeight="SemiBold"
+                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" MaxWidth="150">
+                  <TextBlock Text="{Binding TotalDebtOfSelectedCustomer, StringFormat='{}{0:N2} ₺'}" FontSize="{DynamicResource TextHeading}" FontWeight="SemiBold"
                              Foreground="{DynamicResource AccentTextBrush}"/>
                 </Viewbox>
               </StackPanel>
             </Border>
-            <Border Grid.Column="1" Classes="card" Padding="13,9">
-              <StackPanel Spacing="4">
+            <Border Grid.Column="2" Classes="card" CornerRadius="10" Padding="10,5">
+              <StackPanel Spacing="1" VerticalAlignment="Center">
                 <TextBlock Text="Aile toplamı" Classes="caption"/>
-                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
-                  <TextBlock Text="{Binding FamilyTotalDebt, StringFormat='{}{0:N2} ₺'}" FontSize="{DynamicResource TextAmount}" FontWeight="SemiBold"/>
+                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" MaxWidth="150">
+                  <TextBlock Text="{Binding FamilyTotalDebt, StringFormat='{}{0:N2} ₺'}" FontSize="{DynamicResource TextHeading}" FontWeight="SemiBold"/>
                 </Viewbox>
               </StackPanel>
             </Border>
-            <Border Grid.Column="2" Classes="card" Padding="13,9">
-              <StackPanel Spacing="4">
+            <Border Grid.Column="3" Classes="card" CornerRadius="10" Padding="10,5">
+              <StackPanel Spacing="1" VerticalAlignment="Center">
                 <TextBlock Text="Ödeme puanı" Classes="caption"/>
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                  <TextBlock Text="{Binding SelectedCustomer.Score, TargetNullValue='—'}" FontSize="{DynamicResource TextAmount}" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}"/>
-                  <TextBlock Grid.Column="1" Text=" / 100" Classes="caption" VerticalAlignment="Bottom" Margin="0,0,0,3"/>
-                  <Border Grid.Column="2" Classes="badge success">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <TextBlock x:Name="ScoreText" Text="{Binding SelectedCustomer.Score, TargetNullValue='—'}" FontSize="{DynamicResource TextHeading}" FontWeight="SemiBold"
+                             Classes.success="{Binding IsScoreGood}" Classes.warning="{Binding IsScoreMedium}" Classes.error="{Binding SelectedCustomerHasLowScore}"/>
+                  <TextBlock Text="/ 100" Classes="caption" VerticalAlignment="Center"/>
+                  <Border x:Name="ScoreBadge" Classes="badge" Classes.success="{Binding IsScoreGood}" Classes.warning="{Binding IsScoreMedium}" Classes.danger="{Binding SelectedCustomerHasLowScore}">
                     <TextBlock Text="{Binding SelectedCustomer.Score, Converter={StaticResource ScoreLabelConverter}, TargetNullValue='—'}"/>
                   </Border>
-                </Grid>
+                </StackPanel>
               </StackPanel>
             </Border>
           </Grid>
 
-          <!-- Low score banner -->
-          <Border IsVisible="{Binding SelectedCustomerHasLowScore}" CornerRadius="10" Background="{DynamicResource DangerSoftBrush}"
-                  BorderBrush="{DynamicResource DangerLineBrush}" BorderThickness="1" Padding="12,9">
-            <TextBlock Text="Bu müşterinin ödeme geçmişi puanı düşük. Yeni borç eklemeden önce hesabı kontrol edin."
-                       Foreground="{DynamicResource DangerBrush}" FontSize="{DynamicResource TextSmall}" TextWrapping="Wrap"/>
-          </Border>
-
           <!-- Unified quick command strip -->
-          <Border Classes="card" Padding="13,11">
-            <StackPanel Spacing="9">
-              <Grid ColumnDefinitions="Auto,*">
-                <Border Background="{DynamicResource SubtleBrush}" CornerRadius="999" Padding="3">
+          <Border Classes="card" Padding="12,8">
+            <StackPanel Spacing="6">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <Border Background="{DynamicResource SubtleBrush}" CornerRadius="999" Padding="3" VerticalAlignment="Center">
                   <StackPanel Orientation="Horizontal" Spacing="2">
                     <Button Classes="seg" Classes.active="{Binding IsPaymentMode}" Content="Tahsilat Al" Command="{Binding SetPaymentModeCommand}"/>
                     <Button Classes="seg" Classes.active="{Binding IsDebtMode}" Content="Borç Ekle" Command="{Binding SetDebtModeCommand}"/>
                   </StackPanel>
                 </Border>
-                <TextBlock Grid.Column="1" Text="En eski açık borçtan düşülür." IsVisible="{Binding IsPaymentMode}" Classes="caption" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap"/>
+                <TextBox Grid.Column="1" x:Name="PaymentAmountBox" IsVisible="{Binding IsPaymentMode}" Text="{Binding NewPaymentAmount}" PlaceholderText="Tutar · ₺" ToolTip.Tip="Ondalık için virgül kullanın. Örnek: 125,50">
+                  <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding RecordPaymentCommand}"/>
+                  </TextBox.KeyBindings>
+                </TextBox>
+                <Button Grid.Column="2" Classes="primary" Content="Tahsil et →" IsVisible="{Binding IsPaymentMode}" Command="{Binding RecordPaymentCommand}" MinWidth="112"/>
               </Grid>
 
               <!-- Tahsilat Al -->
-              <StackPanel Spacing="8" IsVisible="{Binding IsPaymentMode}">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <TextBox x:Name="PaymentAmountBox" Text="{Binding NewPaymentAmount}" PlaceholderText="Tutar · ₺" ToolTip.Tip="Ondalık için virgül kullanın. Örnek: 125,50">
-                    <TextBox.KeyBindings>
-                      <KeyBinding Gesture="Enter" Command="{Binding RecordPaymentCommand}"/>
-                    </TextBox.KeyBindings>
-                  </TextBox>
-                  <Button Grid.Column="1" Classes="primary" Content="Tahsil et →" Command="{Binding RecordPaymentCommand}" MinWidth="112"/>
-                </Grid>
-                <TextBlock x:Name="PaymentPreviewBlock" Text="{Binding PaymentPreviewText}" TextWrapping="Wrap" Foreground="{DynamicResource AccentTextBrush}" FontWeight="Medium"
-                           IsVisible="{Binding PaymentPreviewText, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+              <StackPanel Spacing="6" IsVisible="{Binding IsPaymentMode}">
+                <!-- One line either way, so the list below does not move while typing. -->
+                <Panel>
+                  <TextBlock Text="En eski açık borçtan düşülür." Classes="caption"
+                             IsVisible="{Binding PaymentPreviewText, Converter={x:Static conv:StringConverters.IsNullOrEmpty}}"/>
+                  <TextBlock x:Name="PaymentPreviewBlock" Text="{Binding PaymentPreviewText}" TextTrimming="CharacterEllipsis" FontSize="{DynamicResource TextSmall}"
+                             Foreground="{DynamicResource AccentTextBrush}" FontWeight="Medium" ToolTip.Tip="{Binding PaymentPreviewText}"
+                             IsVisible="{Binding PaymentPreviewText, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+                </Panel>
                 <WrapPanel>
-                  <Border Background="{DynamicResource SubtleBrush}" CornerRadius="999" Padding="3" Margin="0,0,8,4">
+                  <Border Background="{DynamicResource SubtleBrush}" CornerRadius="999" Padding="2" Margin="0,0,8,0">
                     <StackPanel Orientation="Horizontal" Spacing="2" ToolTip.Tip="Tahsilatın alındığı gün">
                       <Button Classes="seg" Classes.active="{Binding IsPaymentToday}" Content="Bugün" Command="{Binding SetPaymentDayCommand}" CommandParameter="Bugün"/>
                       <Button Classes="seg" Classes.active="{Binding IsPaymentYesterday}" Content="Dün" Command="{Binding SetPaymentDayCommand}" CommandParameter="Dün"/>
                       <Button Classes="seg" Classes.active="{Binding ShowPaymentCalendar}" Content="Başka gün" Command="{Binding SetPaymentDayCommand}" CommandParameter="Başka" Click="OnOtherPaymentDayClick"/>
                     </StackPanel>
                   </Border>
-                  <CalendarDatePicker x:Name="PaymentDayPicker" SelectedDate="{Binding PaymentDay}" IsVisible="{Binding ShowPaymentCalendar}" Margin="0,0,8,4" VerticalAlignment="Center"/>
-                  <Button Classes="chip" Content="Tamamını kapat" Command="{Binding FillFullBalanceCommand}" Margin="0,0,6,4" VerticalAlignment="Center"/>
-                  <Button Classes="chip" Content="+100 ₺" Command="{Binding AddQuickAmountCommand}" CommandParameter="100" Margin="0,0,6,4" VerticalAlignment="Center"/>
-                  <Button Classes="chip" Content="+500 ₺" Command="{Binding AddQuickAmountCommand}" CommandParameter="500" Margin="0,0,6,4" VerticalAlignment="Center"/>
-                  <Button Classes="chip" Content="+1.000 ₺" Command="{Binding AddQuickAmountCommand}" CommandParameter="1000" Margin="0,0,6,4" VerticalAlignment="Center"/>
+                  <CalendarDatePicker x:Name="PaymentDayPicker" SelectedDate="{Binding PaymentDay}" IsVisible="{Binding ShowPaymentCalendar}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                  <Button Classes="chip" Content="Tamamını kapat" Command="{Binding FillFullBalanceCommand}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                  <Button Classes="chip" Content="+100 ₺" Command="{Binding AddQuickAmountCommand}" CommandParameter="100" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                  <Button Classes="chip" Content="+500 ₺" Command="{Binding AddQuickAmountCommand}" CommandParameter="500" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                  <Button Classes="chip" Content="+1.000 ₺" Command="{Binding AddQuickAmountCommand}" CommandParameter="1000" VerticalAlignment="Center"/>
                 </WrapPanel>
               </StackPanel>
 
               <!-- Borç Ekle -->
               <StackPanel Spacing="8" IsVisible="{Binding IsDebtMode}">
+                <Border x:Name="LowScoreBanner" IsVisible="{Binding SelectedCustomerHasLowScore}" CornerRadius="8" Background="{DynamicResource DangerSoftBrush}"
+                        BorderBrush="{DynamicResource DangerLineBrush}" BorderThickness="1" Padding="10,6">
+                  <TextBlock Text="Bu müşterinin ödeme geçmişi puanı düşük. Yeni borç eklemeden önce hesabı kontrol edin."
+                             Foreground="{DynamicResource DangerBrush}" FontSize="{DynamicResource TextSmall}" TextWrapping="Wrap"/>
+                </Border>
                 <Grid ColumnDefinitions="160,*" ColumnSpacing="8">
                   <TextBox Text="{Binding NewDebtAmount}" PlaceholderText="Tutar · ₺"/>
                   <TextBox Grid.Column="1" Text="{Binding NewDebtDescription}" PlaceholderText="Açıklama (isteğe bağlı)"/>
@@ -424,24 +390,26 @@
           </Border>
 
           <!-- Ledger tabs -->
-          <Border Classes="card" Padding="14,4,14,12">
+          <Border Classes="card" Padding="12,0,12,10">
             <TabControl>
               <TabItem Header="Borçlar">
-                <StackPanel Spacing="10" Margin="0,10,0,0">
-                  <WrapPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="3" Margin="0,0,10,4">
+                <StackPanel Spacing="6" Margin="0,4,0,0">
+                  <Grid x:Name="DebtFilterRow" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
+                      <StackPanel.Styles>
+                        <Style Selector="Button.pill">
+                          <Setter Property="Padding" Value="7,3"/>
+                        </Style>
+                      </StackPanel.Styles>
                       <Button Classes="pill" Classes.active="{Binding DebtFilter, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Tümü}" Content="Tümü" Command="{Binding SetDebtFilterCommand}" CommandParameter="Tümü"/>
                       <Button Classes="pill" Classes.active="{Binding DebtFilter, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Açık}" Content="Açık" Command="{Binding SetDebtFilterCommand}" CommandParameter="Açık"/>
                       <Button Classes="pill" Classes.active="{Binding DebtFilter, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Gecikmiş}" Content="Gecikmiş" Command="{Binding SetDebtFilterCommand}" CommandParameter="Gecikmiş"/>
                       <Button Classes="pill" Classes.active="{Binding DebtFilter, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Kapalı}" Content="Kapalı" Command="{Binding SetDebtFilterCommand}" CommandParameter="Kapalı"/>
                       <Button Classes="pill" Classes.active="{Binding DebtFilter, Converter={StaticResource StringEqualsConverter}, ConverterParameter=İptal}" Content="İptal" Command="{Binding SetDebtFilterCommand}" CommandParameter="İptal"/>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,0,4">
-                      <ComboBox ItemsSource="{Binding DebtSortOptions}" SelectedItem="{Binding DebtSort}" MinWidth="148"/>
-                      <Button Classes="pill" Classes.active="{Binding IsDateFilterOpen}" Content="Tarih" Command="{Binding ToggleDateFilterCommand}"/>
-                      <Button Classes="quiet small" Content="Temizle" Command="{Binding ClearDebtFiltersCommand}"/>
-                    </StackPanel>
-                  </WrapPanel>
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding DebtSortOptions}" SelectedItem="{Binding DebtSort}" HorizontalAlignment="Stretch" MaxWidth="180" AutomationProperties.Name="Sırala"/>
+                    <Button Grid.Column="2" Classes="pill" Classes.active="{Binding IsDateFilterOpen}" Content="Tarih" Command="{Binding ToggleDateFilterCommand}"/>
+                  </Grid>
 
                   <!-- Collapsible date filter; keep both pickers in the visual tree. -->
                   <Border IsVisible="{Binding IsDateFilterOpen}" Background="{DynamicResource SubtleBrush}" BorderBrush="{DynamicResource LineBrush}"
@@ -455,60 +423,60 @@
                         <TextBlock Text="Borç tarihi · bitiş" Classes="caption" Margin="1,0,0,3"/>
                         <CalendarDatePicker SelectedDate="{Binding FilterTo}"/>
                       </StackPanel>
+                      <Button Classes="quiet small" Content="Temizle" Command="{Binding ClearDebtFiltersCommand}" VerticalAlignment="Bottom" Margin="8,0,0,0"/>
                     </WrapPanel>
                   </Border>
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="Borç hareketleri" FontWeight="SemiBold"/>
-                    <TextBlock Grid.Column="1" Classes="caption"><Run Text="{Binding Debts.Count}"/><Run Text=" kayıt"/></TextBlock>
-                  </Grid>
 
                   <StackPanel Grid.IsSharedSizeScope="True" Spacing="2">
                     <Grid Margin="4,0" ColumnSpacing="8">
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" SharedSizeGroup="DebtState"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="DebtAmount"/>
                         <ColumnDefinition Width="Auto" SharedSizeGroup="DebtLeft"/>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="DebtSettle"/>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="DebtSettle" MinWidth="70"/>
                         <ColumnDefinition Width="Auto" SharedSizeGroup="DebtMore"/>
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="Vade durumu" Classes="caption"/>
-                      <TextBlock Grid.Column="1" Text="Açıklama" Classes="caption"/>
-                      <TextBlock Grid.Column="2" Text="İlk tutar" Classes="caption money"/>
-                      <TextBlock Grid.Column="3" Text="Kalan" Classes="caption money"/>
+                      <TextBlock Grid.Column="1" Text="Açıklama · borç tarihi" Classes="caption"/>
+                      <TextBlock Grid.Column="2" Text="Kalan" Classes="caption money"/>
                     </Grid>
                     <ListBox x:Name="DebtList" ItemsSource="{Binding Debts}" MinHeight="140">
                       <ListBox.Styles>
                         <Style Selector="ListBoxItem">
-                          <Setter Property="Padding" Value="4,1"/>
+                          <Setter Property="Padding" Value="4,0"/>
                         </Style>
                       </ListBox.Styles>
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:DebtItemViewModel">
-                          <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,3" Background="Transparent" ToolTip.Tip="{Binding Details}">
+                          <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" MinHeight="44" Padding="0,1" Background="Transparent" ToolTip.Tip="{Binding Details}">
                             <Grid ColumnSpacing="8">
                               <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="DebtState"/>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto" SharedSizeGroup="DebtAmount"/>
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="DebtLeft"/>
-                                <ColumnDefinition Width="Auto" SharedSizeGroup="DebtSettle"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="DebtSettle" MinWidth="70"/>
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="DebtMore"/>
                               </Grid.ColumnDefinitions>
-                              <Border Classes="badge" HorizontalAlignment="Left" Classes.open="{Binding IsOpen}" Classes.success="{Binding IsPaid}" Classes.warning="{Binding IsOverdue}" Classes.danger="{Binding IsVoided}">
+                              <Border Classes="badge" HorizontalAlignment="Left" Classes.open="{Binding IsOpen}" Classes.success="{Binding IsPaid}" Classes.warning="{Binding IsOverdue}" Classes.danger="{Binding IsVoided}" ToolTip.Tip="{Binding DueText}">
                                 <TextBlock Text="{Binding BadgeText}"/>
                               </Border>
-                              <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                              <TextBlock Grid.Column="2" Classes="money" Text="{Binding Amount, StringFormat='{}{0:N2} ₺'}" IsVisible="{Binding ShowOriginalAmount}" Foreground="{DynamicResource MutedBrush}"/>
-                              <TextBlock Grid.Column="3" Classes="money" Text="{Binding Outstanding, StringFormat='{}{0:N2} ₺'}" FontWeight="SemiBold"/>
-                              <Button Grid.Column="4" Classes="soft small" Content="Kapat" IsEnabled="{Binding CanSettle}"
-                                      Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SettleDebtCommand}" CommandParameter="{Binding}" VerticalAlignment="Center"/>
-                              <Button Grid.Column="5" Classes="quiet small" IsEnabled="{Binding HasMenu}" VerticalAlignment="Center"
+                              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Date, StringFormat='{}{0:dd.MM.yyyy}'}" Classes="caption"/>
+                              </StackPanel>
+                              <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                <TextBlock Classes="money" Text="{Binding Outstanding, StringFormat='{}{0:N2} ₺'}" FontWeight="SemiBold"/>
+                                <TextBlock Classes="money caption" Text="{Binding OriginalAmountText}" IsVisible="{Binding ShowOriginalAmount}"/>
+                              </StackPanel>
+                              <Button Grid.Column="3" Classes="soft small" Content="Kapat" IsVisible="{Binding CanSettle}" Click="OnSettleClick"
+                                      HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                              <Button Grid.Column="4" Classes="quiet small" Margin="8,0,0,0" VerticalAlignment="Center"
                                       AutomationProperties.Name="Diğer işlemler">
                                 <PathIcon Width="16" Height="4" Data="M0,2 A2,2 0 1 1 4,2 A2,2 0 1 1 0,2 Z M6,2 A2,2 0 1 1 10,2 A2,2 0 1 1 6,2 Z M12,2 A2,2 0 1 1 16,2 A2,2 0 1 1 12,2 Z"/>
                                 <Button.Flyout>
                                   <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="{Binding DueText}" IsEnabled="False"/>
+                                    <Separator/>
                                     <MenuItem Header="Vade değiştir" IsEnabled="{Binding CanChangeDue}" Click="OnChangeDueClick"/>
                                     <MenuItem Header="Borcu iptal et" IsEnabled="{Binding CanVoid}" Click="OnVoidDebtClick"/>
                                   </MenuFlyout>
@@ -520,6 +488,8 @@
                       </ListBox.ItemTemplate>
                     </ListBox>
                   </StackPanel>
+                  <TextBlock Text="Bu görünümde borç yok. Geçmiş kayıtlar için “Tümü”." IsVisible="{Binding HasNoListedDebts}" Classes="caption" TextWrapping="Wrap"/>
+                  <TextBlock Classes="caption"><Run Text="{Binding Debts.Count}"/><Run Text=" kayıt listeleniyor"/></TextBlock>
                   <TextBlock Text="Tutarları 125,50 biçiminde girin. Kapanan kayıtlar hesap geçmişinde korunur." Classes="caption" FontSize="{DynamicResource TextSmall}" TextWrapping="Wrap"/>
                 </StackPanel>
               </TabItem>
@@ -564,7 +534,12 @@
                     <TextBox Grid.Column="1" Text="{Binding EditCustomerPhone}" PlaceholderText="Telefon" MaxLength="11"/>
                   </Grid>
                   <TextBox Text="{Binding EditCustomerNote}" PlaceholderText="Müşteri notları" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90"/>
-                  <Button Content="Bilgileri kaydet" Command="{Binding SaveCustomerCommand}" Classes="primary" HorizontalAlignment="Left"/>
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Content="Bilgileri kaydet" Command="{Binding SaveCustomerCommand}" Classes="primary"/>
+                    <Button Grid.Column="2" Classes="quiet small" Content="Hesabı kaldır" Command="{Binding ArchiveCustomerCommand}"
+                            CommandParameter="{Binding SelectedCustomer}" IsVisible="{Binding HasSelectedCustomer}"
+                            ToolTip.Tip="Yalnızca işlem geçmişi olmayan müşteri hesapları kaldırılabilir."/>
+                  </Grid>
                   <TextBlock Text="Vade değişiklikleri" FontWeight="SemiBold" FontSize="{DynamicResource TextBody}" Margin="0,8,0,0"/>
                   <ItemsControl ItemsSource="{Binding DueDateHistory}">
                     <ItemsControl.ItemTemplate>
