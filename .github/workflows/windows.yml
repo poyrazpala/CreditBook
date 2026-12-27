@@ -30,8 +30,10 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build
         run: dotnet build CreditBook.slnx
+      # A failed test is shown on the summary page of the run, not only in the log.
       - name: Test
-        run: dotnet run --no-build --project CreditBook.Tests
+        shell: bash
+        run: dotnet run --no-build --project CreditBook.Tests | sed 's/^FAIL /::error::/'
 
   package:
     runs-on: windows-latest
