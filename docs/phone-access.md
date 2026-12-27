@@ -65,9 +65,9 @@ hemen bağlantısını kesin.
 
 Veritabanının yanında iki dosya oluşur:
 
-- `creditbook.db.phones.json`: açık/kapalı tercihi ve eşleşmiş telefonlar. Cihaz anahtarının
+- `pocketfull.db.phones.json`: açık/kapalı tercihi ve eşleşmiş telefonlar. Cihaz anahtarının
   kendisi değil, yalnız SHA-256 özeti saklanır.
-- `creditbook.db.phone.pfx`: sertifika ve özel anahtarı. Kimseyle paylaşmayın. Silerseniz yenisi
+- `pocketfull.db.phone.pfx`: sertifika ve özel anahtarı. Kimseyle paylaşmayın. Silerseniz yenisi
   üretilir.
 
 Bu dosyalar yedeklere girmez; yeni bilgisayarda telefonları yeniden eşleştirin.

@@ -29,17 +29,17 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - name: Build
-        run: dotnet build CreditBook.slnx
+        run: dotnet build PocketFull.slnx
       # A failed test is shown on the summary page of the run, not only in the log.
       - name: Test
         shell: bash
-        run: dotnet run --no-build --project CreditBook.Tests | sed 's/^FAIL /::error::/'
+        run: dotnet run --no-build --project PocketFull.Tests | sed 's/^FAIL /::error::/'
 
   package:
     runs-on: windows-latest
     timeout-minutes: 20
     env:
-      VERSION: 1.3.2
+      VERSION: 1.3.3
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v5
@@ -62,13 +62,13 @@ jobs:
           Assert ($archives.Count -eq 1) "Expected one archive, found $($archives.Count): $($archives.Name)"
 
           # The non-ASCII folder is deliberate: Turkish user names put such characters in real paths.
-          $work = Join-Path $env:RUNNER_TEMP "creditbook-smoke-ığş-$([guid]::NewGuid().ToString('N'))"
+          $work = Join-Path $env:RUNNER_TEMP "pocketfull-smoke-ığş-$([guid]::NewGuid().ToString('N'))"
           $app = Join-Path $work 'app'
           $data = Join-Path $work 'data'
           $null = New-Item -ItemType Directory $app, $data
           $database = Join-Path $data 'smoke.db'
-          $userFolder = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'CreditBook'
-          Assert (-not (Test-Path -LiteralPath $userFolder)) "This machine already has a CreditBook folder: $userFolder"
+          $userFolder = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'PocketFull'
+          Assert (-not (Test-Path -LiteralPath $userFolder)) "This machine already has a PocketFull folder: $userFolder"
 
           $process = $null
           $started = Get-Date
@@ -83,7 +83,7 @@ jobs:
             $productVersion = $exe.VersionInfo.ProductVersion
             Assert (($productVersion -split '\+')[0] -eq $env:VERSION) "Executable has version '$productVersion', expected $env:VERSION"
 
-            $env:CREDITBOOK_DB_PATH = $database
+            $env:POCKETFULL_DB_PATH = $database
             $env:DOTNET_DISABLE_GUI_ERRORS = '1'   # no message box that waits for a click
             $process = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -PassThru
             $null = $process.Handle                # keeps ExitCode readable after the process ends
@@ -93,7 +93,7 @@ jobs:
               $process.Refresh()
               if ($process.HasExited) { throw "App exited during startup with code $($process.ExitCode)" }
               $window = $process.MainWindowHandle -ne 0 -and $process.MainWindowTitle
-              $backup = @(Get-ChildItem -Path (Join-Path $data 'Yedekler') -Filter 'creditbook-auto-*.db' -ErrorAction SilentlyContinue)
+              $backup = @(Get-ChildItem -Path (Join-Path $data 'Yedekler') -Filter 'pocketfull-auto-*.db' -ErrorAction SilentlyContinue)
               if ($window -and (Test-Path -LiteralPath $database) -and $backup.Count -eq 1) { break }
               Assert ((Get-Date) -lt $deadline) "App not ready after 90 s: window='$($process.MainWindowTitle)', ledger=$(Test-Path -LiteralPath $database), backups=$($backup.Count)"
               Start-Sleep -Milliseconds 500

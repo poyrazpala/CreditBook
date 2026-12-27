@@ -22,7 +22,7 @@
 *.sqlite-*
 *.sqlite3
 *.sqlite3-*
-creditbook.theme
+pocketfull.theme
 Yedekler/
 *.app/
 /output/

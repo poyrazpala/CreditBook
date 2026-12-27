@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="PocketFull.Core/PocketFull.Core.csproj" />
+  <Project Path="PocketFull.Storage/PocketFull.Storage.csproj" />
+  <Project Path="PocketFull.Phone/PocketFull.Phone.csproj" />
+  <Project Path="PocketFull.UI/PocketFull.UI.csproj" />
+  <Project Path="PocketFull.Tests/PocketFull.Tests.csproj" />
+</Solution>

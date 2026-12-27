@@ -10,14 +10,14 @@ A .NET 10 + Avalonia desktop application that keeps its data locally in SQLite.
 The .NET 10 SDK is required.
 
 ```sh
-dotnet restore CreditBook.slnx
-dotnet run --project CreditBook.UI
+dotnet restore PocketFull.slnx
+dotnet run --project PocketFull.UI
 ```
 
 The database is stored in the operating system's ApplicationData folder as
-`CreditBook/creditbook.db` (the folder keeps the earlier product name, so an existing ledger is
-found after an update). To use a different file during development, set the
-`CREDITBOOK_DB_PATH=/full/path/test.db` environment variable.
+`PocketFull/pocketfull.db`. The product was called CreditBook before; a ledger from that time stays in
+`CreditBook/creditbook.db` and is still used. To use a different file during development, set the
+`POCKETFULL_DB_PATH=/full/path/test.db` environment variable.
 
 ## Architecture
 
@@ -32,17 +32,17 @@ flowchart LR
     Storage --> DB[(SQLite)]
 ```
 
-- `CreditBook.Core`: models, payment allocation, validation, and the score calculated from history.
+- `PocketFull.Core`: models, payment allocation, validation, and the score calculated from history.
   It has no dependency on Avalonia or EF Core.
-- `CreditBook.Storage`: one DbContext per operation, atomic payment posting, account queries,
+- `PocketFull.Storage`: one DbContext per operation, atomic payment posting, account queries,
   EF migrations, and SQLite backup. It does not hand tracked EF entities to the UI.
-- `CreditBook.Phone`: the HTTPS server the desktop hosts for phones (ASP.NET Core Kestrel), device
+- `PocketFull.Phone`: the HTTPS server the desktop hosts for phones (ASP.NET Core Kestrel), device
   pairing, the certificate, the JSON API and the embedded web page. Every write goes through the
   same `Ledger` as the desktop.
-- `CreditBook.UI`: screen state and commands; the ledger is provided through the constructor.
+- `PocketFull.UI`: screen state and commands; the ledger is provided through the constructor.
   Database operations run in the background. The refresh timer starts with the window and stops
   when it closes.
-- `CreditBook.Tests`: an executable test project that verifies behavior against real temporary
+- `PocketFull.Tests`: an executable test project that verifies behavior against real temporary
   SQLite files and ViewModel flows. Screen bindings are also exercised with Avalonia Headless.
 
 ## Desktop UI
@@ -119,7 +119,7 @@ Setup, certificate warnings, Tailscale and limits (in Turkish):
 
 EF migrations are applied to new databases and to files that already have a migration history.
 For the exactly recognized schema of the earlier EnsureCreated version, a SQLite backup named
-`creditbook.db.before-ledger-<id>.bak` is taken first; the old migrations are accepted as a
+`pocketfull.db.before-ledger-<id>.bak` is taken first; the old migrations are accepted as a
 baseline and the new tables are added. An unrecognized schema is left untouched. Payments deleted
 or original amounts changed by an older version cannot be reconstructed.
 
@@ -167,8 +167,8 @@ with a due date of 30 days after the debt date.
 ## Verification
 
 ```sh
-dotnet build CreditBook.slnx
-dotnet run --project CreditBook.Tests
+dotnet build PocketFull.slnx
+dotnet run --project PocketFull.Tests
 ```
 
 Tests never touch the user's database; they run on temporary files. A failure returns a non-zero
@@ -178,19 +178,19 @@ exit code. In environments with restricted package access, build with `-m:1` and
 ## macOS package
 
 ```sh
-packaging/macos/build-dmg.sh 1.3.0
+packaging/macos/build-dmg.sh 1.3.3
 ```
 
 Writes `output/macos/PocketFull-<version>-macOS-Apple-Silicon.dmg` and never overwrites an existing
 file. The app is `PocketFull.app`; an earlier `CreditBook.app` in Applications is not replaced by it,
-so quit and delete the old one (the ledger is not inside the app and stays). The app carries its own .NET runtime and needs macOS 12 or newer on Apple Silicon. It is signed
-ad hoc and not notarized by Apple, so a downloaded copy has to be allowed once in System Settings →
-Privacy & Security.
+so quit and delete the old one (the ledger is not inside the app and stays). The app carries its own
+.NET runtime and needs macOS 12 or newer on Apple Silicon. It is signed ad hoc and not notarized by
+Apple, so a downloaded copy has to be allowed once in System Settings → Privacy & Security.
 
 ## Windows package
 
 ```sh
-packaging/windows/build-zip.sh 1.3.2
+packaging/windows/build-zip.sh 1.3.3
 ```
 
 Runs on macOS or in Git Bash and writes `output/windows/PocketFull-<version>-Windows-x64.zip`, never
@@ -200,7 +200,7 @@ runtimes, so nothing has to be installed.
 To use it, extract the whole ZIP to a folder you can write to (do not run it from inside the ZIP)
 and start `PocketFull\PocketFull.exe`. The executable is not code signed, so Windows SmartScreen may
 warn on first launch. To update, close the app and replace the extracted folder; the ledger is kept
-in `%APPDATA%\CreditBook`, outside that folder.
+in `%APPDATA%\PocketFull`, outside that folder.
 
 ## Moving the ledger from a Mac to Windows
 

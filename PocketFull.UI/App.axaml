@@ -1,0 +1,16 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PocketFull.UI.App"
+             xmlns:local="using:PocketFull.UI"
+             Name="PocketFull">
+  <Application.DataTemplates><local:ViewLocator/></Application.DataTemplates>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#1D5C4B"/>
+        <ColorPaletteResources x:Key="Dark" Accent="#4CA98A"/>
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <StyleInclude Source="avares://PocketFull.UI/Styles/DesktopTheme.axaml"/>
+  </Application.Styles>
+</Application>

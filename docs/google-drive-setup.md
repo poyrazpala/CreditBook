@@ -12,14 +12,14 @@ PocketFull çevrimdışı çalışır. Yerel SQLite yedekleri seçtiğiniz klas�
 
 OAuth sistem tarayıcısında açılır. İstemci rastgele portta yalnız `127.0.0.1` dinler, beş dakikalık süre içinde state kontrolü ve PKCE S256 ile kod değiştirir. Google userinfo yanıtındaki doğrulanmış e-posta ve kalıcı `sub` hesap kimliği saklanır. Hesap veya OAuth istemci kimliği değiştirmek için önce bağlantı kesilmelidir. Drive dosya izni onaylanmazsa bağlantı tamamlanmış sayılmaz. Bağlantı kesme Google token iptali yapar; çevrimdışıysa işlem hata verir ve yeniden denemek için kimlik bilgisi korunur.
 
-Drive'da görünür **CreditBook Yedekleri** klasörü oluşturulur. Dosya ve klasörler uygulama özel metadata'sıyla işaretlenir. Listeleme/indirme/silme bu işaretle ve klasör üyeliğiyle sınırlandırılır; otomatik temizlik elle yedekleri silmez. Yeni bilgisayar aynı OAuth projesi/uygulaması ve aynı Google hesabını kullanmalıdır; farklı Google Cloud projesi `drive.file` ile eski uygulamanın dosyalarını göremez.
+Drive'da görünür **PocketFull Yedekleri** klasörü oluşturulur. Dosya ve klasörler uygulama özel metadata'sıyla işaretlenir. Listeleme/indirme/silme bu işaretle ve klasör üyeliğiyle sınırlandırılır; otomatik temizlik elle yedekleri silmez. Yeni bilgisayar aynı OAuth projesi/uygulaması ve aynı Google hesabını kullanmalıdır; farklı Google Cloud projesi `drive.file` ile eski uygulamanın dosyalarını göremez.
 
 ## İlk canlı deneme
 
 1. İstemci kimliğini ve `client_secret` değerini **Yedek / Drive** penceresine girip ayarları kaydedin.
 2. Kurtarma anahtarını oluşturun ve bilgisayar dışında bir yere yazın.
 3. Google hesabını bağlayın, tarayıcıda Drive dosya iznini onaylayın. Onay beş dakika içinde tamamlanmalıdır.
-4. Elle bir Drive yedeği alın. Drive'da **CreditBook Yedekleri** klasöründe `.cbbackup` dosyası görünmelidir.
+4. Elle bir Drive yedeği alın. Drive'da **PocketFull Yedekleri** klasöründe `.cbbackup` dosyası görünmelidir.
 5. Yedekleri listeleyip son yedeği geri yükleme önizlemesine kadar indirin; müşteri sayısı ve toplam bakiye defterle aynı olmalıdır. Denemek için geri yüklemeyi onaylamanız gerekmez.
 
 | Mesajdaki ipucu | Yapılacak iş |
@@ -43,7 +43,7 @@ Uygulama açıkken günlük ilk değişiklikten sonra yerel otomatik yedek alın
 
 ## UI entegrasyonu
 
-`CreditBook.Storage.Backup.BackupService`:
+`PocketFull.Storage.Backup.BackupService`:
 
 ```csharp
 var backup = new BackupService(databasePath); // Testler HttpClient, ISecretStore, TimeProvider ve IBackupCloud verebilir.

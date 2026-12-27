@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" Version="12.0.5" />
+    <ProjectReference Include="../PocketFull.Core/PocketFull.Core.csproj" />
+    <ProjectReference Include="../PocketFull.Storage/PocketFull.Storage.csproj" />
+    <ProjectReference Include="../PocketFull.Phone/PocketFull.Phone.csproj" />
+    <ProjectReference Include="../PocketFull.UI/PocketFull.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="PhonePageTest.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

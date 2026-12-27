@@ -1,0 +1,23 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PocketFull.UI.Views.AboutWindow"
+        Icon="/Assets/pocketfull.ico"
+        Title="Hakkımızda" Width="380" Height="420" MinWidth="260" MinHeight="300"
+        WindowStartupLocation="CenterOwner">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24" Spacing="16" VerticalAlignment="Center">
+      <Border Classes="card" Padding="20,24">
+        <StackPanel Spacing="8">
+          <Image Source="/Assets/pocketfull.ico" Width="72" Height="72" HorizontalAlignment="Center"/>
+          <TextBlock Text="PocketFull" FontSize="24" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap"/>
+          <TextBlock Text="Dükkanının hesap defteri" Classes="muted" TextAlignment="Center" TextWrapping="Wrap"/>
+          <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,8"/>
+          <TextBlock Text="Poyraz Pala tarafından geliştirildi" TextAlignment="Center" TextWrapping="Wrap"/>
+          <TextBlock x:Name="VersionText" Classes="caption" TextAlignment="Center" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
+      <Button x:Name="CloseButton" Classes="primary" Content="Kapat" IsCancel="True" Click="OnCloseClick"
+              HorizontalAlignment="Center" HorizontalContentAlignment="Center" MinWidth="112"/>
+    </StackPanel>
+  </ScrollViewer>
+</Window>
