@@ -547,6 +547,8 @@ public static class PhoneTests
                 client.SeeLedger();
                 Status(200, client.Post(path, Payment("10"), "same-restore-key"));
                 Equal(90m, Balance(rig.Ledger, customer));
+                // A refresh that still reads the ledger would keep Windows from deleting the test folder.
+                Wait(() => !vm.IsBusy && vm.TotalDebtOfSelectedCustomer == 90, "desktop refresh after restore");
                 vm.SetPhoneEnabledAsync(false).GetAwaiter().GetResult();
                 Equal(false, vm.IsPhoneRunning);
                 Equal(false, server.Enabled);
