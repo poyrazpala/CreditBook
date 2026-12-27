@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="CreditBook.UI.App"
              xmlns:local="using:CreditBook.UI"
-             Name="CreditBook">
+             Name="PocketFull">
   <Application.DataTemplates><local:ViewLocator/></Application.DataTemplates>
   <Application.Styles>
     <FluentTheme>

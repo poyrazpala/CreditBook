@@ -62,7 +62,7 @@ public static class DatabaseRecovery
                 using var identity = db.Database.GetDbConnection().CreateCommand();
                 identity.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('Customers','DebtRecords','CustomerRelatives')";
                 if (Convert.ToInt32(identity.ExecuteScalar()) != 3)
-                    throw new ArgumentException("Bu dosya tanınan bir CreditBook yedeği değil.");
+                    throw new ArgumentException("Bu dosya tanınan bir PocketFull yedeği değil.");
                 var known = db.Database.GetMigrations().ToArray();
                 var applied = db.Database.GetAppliedMigrations().ToArray();
                 if (applied.Except(known).Any() || !applied.SequenceEqual(known.Take(applied.Length)))
@@ -81,7 +81,7 @@ public static class DatabaseRecovery
                         while (reader.Read()) actual.Add((reader.GetString(1), reader.GetString(2).ToUpperInvariant(), reader.GetInt32(3) != 0));
                     var table = StoreObjectIdentifier.Table(entity.GetTableName()!, null);
                     var expected = entity.GetProperties().Select(p => (p.GetColumnName(table)!, p.GetColumnType()!.ToUpperInvariant(), !p.IsNullable)).ToHashSet();
-                    if (!actual.SetEquals(expected)) throw new ArgumentException("Yedek CreditBook şemasıyla uyumlu değil.");
+                    if (!actual.SetEquals(expected)) throw new ArgumentException("Yedek PocketFull şemasıyla uyumlu değil.");
                 }
             }
             var check = Ledger.OpenUnpooled(candidate);

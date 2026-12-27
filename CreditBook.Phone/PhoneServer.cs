@@ -84,7 +84,7 @@ public sealed partial class PhoneServer : IAsyncDisposable
             {
                 await OffCallerAsync(() => app.DisposeAsync().AsTask()).ConfigureAwait(false);
                 if (ex is IOException or SocketException)
-                    throw new IOException($"Telefon sunucusu {port} numaralı bağlantı noktasında açılamadı. Bu numarayı başka bir program veya ikinci bir CreditBook kullanıyor olabilir.", ex);
+                    throw new IOException($"Telefon sunucusu {port} numaralı bağlantı noktasında açılamadı. Bu numarayı başka bir program veya ikinci bir PocketFull kullanıyor olabilir.", ex);
                 throw;
             }
             var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();

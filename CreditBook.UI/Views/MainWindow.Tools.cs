@@ -42,7 +42,7 @@ public partial class MainWindow
         try {
             var extension=pdf?"pdf":"csv";
             var file=await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions {
-                Title="Hesap ekstresini kaydet",SuggestedFileName=$"CreditBook-ekstre-{vm.SelectedCustomer.Id}-{DateTime.Now:yyyyMMdd}.{extension}",
+                Title="Hesap ekstresini kaydet",SuggestedFileName=$"PocketFull-ekstre-{vm.SelectedCustomer.Id}-{DateTime.Now:yyyyMMdd}.{extension}",
                 DefaultExtension=extension,ShowOverwritePrompt=true,FileTypeChoices=[new FilePickerFileType(extension.ToUpperInvariant()){Patterns=[$"*.{extension}"]}]
             });
             if(file?.TryGetLocalPath() is not {} path)return;

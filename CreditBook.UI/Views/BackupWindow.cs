@@ -217,7 +217,7 @@ public sealed class BackupWindow : Window
     {
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Kurtarma anahtarını başka cihazda saklayın", SuggestedFileName = "CreditBook-kurtarma-anahtari.txt",
+            Title = "Kurtarma anahtarını başka cihazda saklayın", SuggestedFileName = "PocketFull-kurtarma-anahtari.txt",
             DefaultExtension = "txt", ShowOverwritePrompt = true,
             FileTypeChoices = new[] { new FilePickerFileType("Kurtarma anahtarı") { Patterns = new[] { "*.txt" } } }
         });
@@ -286,15 +286,15 @@ public sealed class BackupWindow : Window
         var choices = backups.OrderByDescending(b => b.CreatedAt).Select(b => new BackupChoice(b)).ToArray();
         _cloudBackups.ItemsSource = choices;
         _cloudBackups.SelectedIndex = choices.Length == 0 ? -1 : 0;
-        _notice.Text = choices.Length == 0 ? "Bu Google hesabında CreditBook yedeği bulunamadı." : $"{choices.Length} Drive yedeği bulundu. İncelemek için birini seçin.";
+        _notice.Text = choices.Length == 0 ? "Bu Google hesabında PocketFull yedeği bulunamadı." : $"{choices.Length} Drive yedeği bulundu. İncelemek için birini seçin.";
     }
 
     private async Task RestoreLocalAsync()
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "CreditBook yerel yedeğini seçin", AllowMultiple = false,
-            FileTypeFilter = new[] { new FilePickerFileType("CreditBook yedeği") { Patterns = new[] { "*.db", "*.bak" } }, FilePickerFileTypes.All }
+            Title = "PocketFull yerel yedeğini seçin", AllowMultiple = false,
+            FileTypeFilter = new[] { new FilePickerFileType("PocketFull yedeği") { Patterns = new[] { "*.db", "*.bak" } }, FilePickerFileTypes.All }
         });
         if (files.Count == 0) return;
         var source = files[0].TryGetLocalPath() ?? throw new InvalidOperationException("Yerel bir yedek dosyası seçin.");

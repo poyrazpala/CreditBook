@@ -40,7 +40,7 @@ public sealed class GoogleDriveBackupClient : IBackupCloud
                 var uri=Uri.TryCreate("http://127.0.0.1"+path,UriKind.Absolute,out var parsed)?parsed:null;
                 var query=uri==null?new Dictionary<string,string>():ParseQuery(uri.Query);
                 var valid=uri?.AbsolutePath=="/callback/"&&query.GetValueOrDefault("state")==state;
-                var response=Encoding.UTF8.GetBytes(valid?"HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\nCreditBook: Bu pencereyi kapatabilirsiniz.":"HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\nInvalid callback");
+                var response=Encoding.UTF8.GetBytes(valid?"HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n\r\nPocketFull: Bu pencereyi kapatabilirsiniz.":"HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\nInvalid callback");
                 try {await stream.WriteAsync(response,ct);}catch(IOException) { /* The browser may already have closed the page. */ }
                 if(!valid)continue;
                 if(query.ContainsKey("error"))throw new InvalidOperationException("Google hesabına bağlantı onaylanmadı.");

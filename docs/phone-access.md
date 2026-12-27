@@ -1,6 +1,6 @@
 # Telefondan erişim
 
-Telefonunuzun tarayıcısı, bilgisayarınızdaki CreditBook defterine yerel ağ üzerinden bağlanır.
+Telefonunuzun tarayıcısı, bilgisayarınızdaki PocketFull defterine yerel ağ üzerinden bağlanır.
 İkinci bir veri kopyası, bulut hesabı veya senkronizasyon yoktur: telefondan girilen kayıt doğrudan
 bilgisayardaki deftere yazılır ve masaüstü ekranı kendini yeniler.
 
@@ -9,11 +9,11 @@ Sunucu yalnız bu bilgisayardan, özel ağlardan (10.x, 172.16–31.x, 192.168.x
 ## Kurulum
 
 1. Bilgisayar ve telefon aynı Wi-Fi ağında olsun.
-2. CreditBook'ta üst çubuktaki **Telefon** düğmesine, ardından **Telefon erişimini aç** düğmesine
+2. PocketFull'ta üst çubuktaki **Telefon** düğmesine, ardından **Telefon erişimini aç** düğmesine
    basın. Erişim varsayılan olarak kapalıdır; tercihiniz sonraki açılışlarda korunur. Açıkken
    düğmede yeşil nokta görünür.
 3. İlk açılışta işletim sisteminiz gelen bağlantılar için izin sorabilir. Yalnız özel/ev-iş
-   ağında izin verin. CreditBook 47800 numaralı bağlantı noktasını kullanır.
+   ağında izin verin. PocketFull 47800 numaralı bağlantı noktasını kullanır.
 4. Telefonun ne yapabileceğini **Bu telefon kayıt girebilsin** kutusuyla seçin. Kutu boşsa telefon
    yalnız görüntüler.
 5. Telefonun kamerasıyla QR kodu okutun; okutamıyorsanız penceredeki adresi tarayıcıya yazın ve
@@ -74,12 +74,12 @@ Bu dosyalar yedeklere girmez; yeni bilgisayarda telefonları yeniden eşleştiri
 
 ## Sınırlar
 
-- Bilgisayar kapalıysa, uykudaysa veya CreditBook çalışmıyorsa telefon erişemez.
+- Bilgisayar kapalıysa, uykudaysa veya PocketFull çalışmıyorsa telefon erişemez.
 - Telefon çevrimdışı kayıt tutmaz.
 - Başarılı kayıtta telefonda "Kaydedildi" yazar. Bağlantı kayıt sırasında koparsa telefon kaydı
   kendiliğinden yeniden göndermez; hesap yeniden yüklenene kadar kayıt düğmeleri kapalı kalır.
   Tekrar girmeden önce kaydın işlenip işlenmediğini kontrol edin.
-- Form açıkken bilgisayarda geri yükleme yapılır veya CreditBook yeniden başlarsa o kayıt
+- Form açıkken bilgisayarda geri yükleme yapılır veya PocketFull yeniden başlarsa o kayıt
   reddedilir ("kaydedilmedi") ve hesap yeniden yüklenir.
 - "Kapat", yalnız borcun kalanı ekranda görülenle aynıysa tahsil eder.
 - Telefondan ve masaüstünden girilen tek bir tutar en fazla 999.999.999,99 ₺ olabilir.

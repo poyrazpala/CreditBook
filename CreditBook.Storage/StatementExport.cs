@@ -20,7 +20,7 @@ public static class StatementExport
         ArgumentNullException.ThrowIfNull(statement);
         var csv = new StringBuilder("\uFEFF");
         void Record(params string[] cells) => csv.AppendJoin(',', cells.Select(CsvCell)).Append("\r\n");
-        Record("CreditBook hesap ekstresi");
+        Record("PocketFull hesap ekstresi");
         Record("Müşteri", statement.Customer.Name);
         Record("Telefon", statement.Customer.Phone ?? "");
         Record("Başlangıç", IsoDate(statement.From), "Bitiş", IsoDate(statement.To));
@@ -55,8 +55,8 @@ public static class StatementExport
             GlobalFontSettings.FontResolver ??= new StatementFontResolver();
         }
         using var document = new PdfDocument();
-        document.Info.Title = "CreditBook hesap ekstresi";
-        document.Info.Author = "CreditBook";
+        document.Info.Title = "PocketFull hesap ekstresi";
+        document.Info.Author = "PocketFull";
         document.Info.Subject = $"{statement.Customer.Name} — {IsoDate(statement.From)} / {IsoDate(statement.To)}";
         var font = new XFont(FontFamily, 8.5, XFontStyleEx.Regular, new XPdfFontOptions(PdfFontEncoding.Unicode));
         var titleFont = new XFont(FontFamily, 16, XFontStyleEx.Regular, new XPdfFontOptions(PdfFontEncoding.Unicode));
@@ -85,7 +85,7 @@ public static class StatementExport
             graphics = XGraphics.FromPdfPage(page);
             pageBottom = page.Height.Point - 65;
             y = margin;
-            Text("CreditBook · Hesap ekstresi", titleFont, margin, y, tableWidth); y += 29;
+            Text("PocketFull · Hesap ekstresi", titleFont, margin, y, tableWidth); y += 29;
             foreach (var line in Wrap(statement.Customer.Name, headerFont, tableWidth, graphics, 3))
             { Text(line, headerFont, margin, y, tableWidth); y += 15; }
             if (!string.IsNullOrEmpty(statement.Customer.Phone))
@@ -144,7 +144,7 @@ public static class StatementExport
             {
                 var footerPage = document.Pages[index];
                 using var footer = XGraphics.FromPdfPage(footerPage, XGraphicsPdfPageOptions.Append);
-                footer.DrawString($"CreditBook · {statement.From:dd.MM.yyyy} – {statement.To:dd.MM.yyyy} · Sayfa {index + 1} / {document.PageCount}",
+                footer.DrawString($"PocketFull · {statement.From:dd.MM.yyyy} – {statement.To:dd.MM.yyyy} · Sayfa {index + 1} / {document.PageCount}",
                     font, XBrushes.Gray, new XRect(margin, footerPage.Height.Point - 34, tableWidth, 15), XStringFormats.TopCenter);
             }
             using var output = new MemoryStream();

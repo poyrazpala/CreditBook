@@ -1,6 +1,6 @@
 {
-  "name": "CreditBook",
-  "short_name": "CreditBook",
+  "name": "PocketFull",
+  "short_name": "PocketFull",
   "lang": "tr",
   "start_url": "/",
   "display": "standalone",

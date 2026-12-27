@@ -12,10 +12,19 @@ namespace CreditBook.UI.Views;
 
 public partial class MainWindow : Window
 {
+    private const double SloganMinWidth = 1100;
     private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromMinutes(1) };
     public MainWindow()
     {
         InitializeComponent();
+        // XAML carries the Windows/Linux text; macOS shows its own shortcut.
+        if (OperatingSystem.IsMacOS())
+        {
+            SearchShortcutButton.Content = "⌘K Ara";
+            ToolTip.SetTip(SearchShortcutButton, "Müşteri ara (⌘K)");
+        }
+        // Keep the top bar buttons clear of the slogan near the minimum width.
+        SizeChanged += (_, e) => SloganText.IsVisible = e.NewSize.Width >= SloganMinWidth;
         if (Application.Current is App app) ThemeSelector.SelectedIndex = (int)app.CurrentAppearance;
         Opened += async (_, _) =>
         {
@@ -64,6 +73,8 @@ public partial class MainWindow : Window
             app.ChangeAppearance((Appearance)selector.SelectedIndex);
     }
 
+    private async void OnAboutClick(object? sender, RoutedEventArgs e) => await new AboutWindow().ShowDialog(this);
+
     private async void OnBackupClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm) return;
@@ -74,7 +85,7 @@ public partial class MainWindow : Window
             if (folders.Count == 0) return;
             var folder = folders[0].TryGetLocalPath();
             if (folder is null) { vm.ErrorMessage = "Yerel bir yedek klasörü seçin."; return; }
-            await vm.BackupAsync(Path.Combine(folder, $"creditbook_backup_{DateTime.Now:yyyyMMdd_HHmmss_fff}.db"));
+            await vm.BackupAsync(Path.Combine(folder, $"PocketFull_backup_{DateTime.Now:yyyyMMdd_HHmmss_fff}.db"));
         }
         catch (Exception ex) { vm.ErrorMessage = "Yedekleme tamamlanamadı: " + ex.Message; }
     }

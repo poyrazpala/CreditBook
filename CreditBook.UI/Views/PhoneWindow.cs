@@ -48,7 +48,7 @@ public sealed class PhoneWindow : Window
         _error.IsVisible = false;
 
         _panel.Children.Add(new TextBlock { Text = "Telefondan erişim", FontSize = 22, FontWeight = FontWeight.SemiBold });
-        _panel.Children.Add(Paragraph("Telefonunuz aynı ağdan bu bilgisayardaki deftere bağlanır. Kopya veya bulut yoktur. Telefonun erişebilmesi için bilgisayar açık, uyanık ve CreditBook çalışıyor olmalı."));
+        _panel.Children.Add(Paragraph("Telefonunuz aynı ağdan bu bilgisayardaki deftere bağlanır. Kopya veya bulut yoktur. Telefonun erişebilmesi için bilgisayar açık, uyanık ve PocketFull çalışıyor olmalı."));
         _panel.Children.Add(Card("Durum", _status, _toggle));
         _panel.Children.Add(_error);
 

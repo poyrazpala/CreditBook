@@ -78,7 +78,7 @@ public sealed partial class PhoneServer
         if (ex is ArgumentException) return Error(400, ex.Message);
         if (ex is JsonException) return Error(400, "Geçersiz istek.");
         System.Diagnostics.Trace.TraceError("Phone request failed: {0}", ex);
-        return Error(500, "İşlem tamamlanamadı. Bilgisayardaki CreditBook'u kontrol edin.");
+        return Error(500, "İşlem tamamlanamadı. Bilgisayardaki PocketFull'u kontrol edin.");
     }
 
     // Names that DNS rebinding cannot point somewhere else.

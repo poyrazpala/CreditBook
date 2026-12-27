@@ -5,6 +5,11 @@
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Görünen uygulama adı: Windows exe adı ve dosya bilgileri. AssemblyName değil, bilerek: avares adresleri ona bağlı. -->
+    <AppDisplayName>PocketFull</AppDisplayName>
+    <AssemblyTitle>$(AppDisplayName)</AssemblyTitle>
+    <Product>$(AppDisplayName)</Product>
+    <ApplicationIcon>Assets\creditbook.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

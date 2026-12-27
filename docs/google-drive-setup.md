@@ -1,13 +1,13 @@
 # Google Drive yedek kurulumu
 
-CreditBook çevrimdışı çalışır. Yerel SQLite yedekleri seçtiğiniz klasöre açık `.db` dosyaları olarak yazılır; klasörü bilgisayar hesabınızın izinleriyle koruyun. Drive'a yalnız AES-256-GCM ile şifrelenmiş `.cbbackup` arşivleri gönderilir. Gerçek Google hesabı yetkilendirmesi geliştirici testlerinin parçası değildir.
+PocketFull çevrimdışı çalışır. Yerel SQLite yedekleri seçtiğiniz klasöre açık `.db` dosyaları olarak yazılır; klasörü bilgisayar hesabınızın izinleriyle koruyun. Drive'a yalnız AES-256-GCM ile şifrelenmiş `.cbbackup` arşivleri gönderilir. Gerçek Google hesabı yetkilendirmesi geliştirici testlerinin parçası değildir.
 
 ## Geliştirici kurulumu
 
 1. Google Cloud projesinde **Google Drive API**'yi etkinleştirin.
 2. Google Auth Platform'da uygulama adı, destek e-postası ve hedef kitleyi ayarlayın. Test modundaysa işletmenin Google hesabını test kullanıcısı ekleyin. Yayın öncesi Google'ın güncel izin/onay gerekliliklerini tamamlayın. Test modundaki dış uygulamaların refresh token'ları sınırlı ömürlü olabilir; kalıcı işletme kullanımı için yayın durumunu kontrol edin.
 3. OAuth istemcisini **Desktop app** türünde oluşturun. Web, Android ve iOS istemci türleri bu döngü için uygun değildir.
-4. İstemci kimliğini CreditBook yedek ayarlarına girin. Desktop istemcisinin Google tarafından verilen `client_secret` değeri varsa onu da ayarlayın; Google token uç noktasına gönderilir. Bu değer işletim sistemi kasasında saklanır, ayar JSON'una yazılmaz. Google'ın native-app belgesi bu parametreyi optional olarak tanımlar; Google projenizin verdiği değeri kullanmak istemci uyumluluğunu sağlar.
+4. İstemci kimliğini PocketFull yedek ayarlarına girin. Desktop istemcisinin Google tarafından verilen `client_secret` değeri varsa onu da ayarlayın; Google token uç noktasına gönderilir. Bu değer işletim sistemi kasasında saklanır, ayar JSON'una yazılmaz. Google'ın native-app belgesi bu parametreyi optional olarak tanımlar; Google projenizin verdiği değeri kullanmak istemci uyumluluğunu sağlar.
 5. İzinler `openid email https://www.googleapis.com/auth/drive.file` ile sınırlıdır. Drive'ın tamamı için erişim istenmez. `drive.file` uygulamanın oluşturduğu/açtığı dosyalarda silme dahil işlem sağlar; silme yetkisinin teknik olarak kaldırıldığı vaat edilmez.
 
 OAuth sistem tarayıcısında açılır. İstemci rastgele portta yalnız `127.0.0.1` dinler, beş dakikalık süre içinde state kontrolü ve PKCE S256 ile kod değiştirir. Google userinfo yanıtındaki doğrulanmış e-posta ve kalıcı `sub` hesap kimliği saklanır. Hesap veya OAuth istemci kimliği değiştirmek için önce bağlantı kesilmelidir. Drive dosya izni onaylanmazsa bağlantı tamamlanmış sayılmaz. Bağlantı kesme Google token iptali yapar; çevrimdışıysa işlem hata verir ve yeniden denemek için kimlik bilgisi korunur.

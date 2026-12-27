@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -64,6 +65,9 @@ public static class DesktopTests
                         {
                             window.Width = width;
                             window.Height = height;
+                            Dispatcher.UIThread.RunJobs();
+                            if (window.FindControl<TextBlock>("SloganText")!.IsVisible != (width == 1200))
+                                throw new Exception($"The slogan does not follow the window width {width}");
                             foreach (var header in new[] { "Borçlar", "Tahsilat geçmişi", "Müşteri", "Ekstre", "Yakın hesapları" })
                             {
                                 tabs.SelectedItem = tabs.Items.OfType<TabItem>().Single(t => (string?)t.Header == header);
@@ -76,6 +80,19 @@ public static class DesktopTests
                                 }
                             }
                         }
+                        window.FindControl<Button>("AboutButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        Dispatcher.UIThread.RunJobs();
+                        var about = window.OwnedWindows.OfType<AboutWindow>().Single();
+                        var texts = about.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToArray();
+                        var version = "Sürüm " + typeof(AboutWindow).Assembly.GetName().Version!.ToString(3);
+                        foreach (var text in new[] { "PocketFull", "Dükkanının hesap defteri", "Poyraz Pala tarafından geliştirildi", version })
+                            if (!texts.Contains(text)) throw new Exception($"The about window does not show: {text}");
+                        if (about.ActualThemeVariant != variant) throw new Exception($"The about window is not in {variant} appearance");
+                        using (var frame = about.CaptureRenderedFrame() ?? throw new Exception("The about window did not render"))
+                            frame.Save(Path.Combine(Path.GetTempPath(), themeIndex == 0 ? "creditbook-about.png" : "creditbook-about-dark.png"));
+                        about.FindControl<Button>("CloseButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        Dispatcher.UIThread.RunJobs();
+                        if (window.OwnedWindows.Count != 0) throw new Exception("The about window did not close");
                     }
                     tabs.SelectedItem=tabs.Items.OfType<TabItem>().Single(t=>(string?)t.Header=="Müşteri");Dispatcher.UIThread.RunJobs();
                     var note=window.GetVisualDescendants().OfType<TextBox>().Single(t=>t.PlaceholderText=="Müşteri notları");

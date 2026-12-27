@@ -6,7 +6,7 @@
         xmlns:uc="using:CreditBook.UI.Converters"
         x:Class="CreditBook.UI.Views.MainWindow" x:DataType="vm:MainWindowViewModel"
         Icon="/Assets/creditbook.ico"
-        Title="CreditBook — Müşteri hesapları" Width="1200" Height="900" MinWidth="980" MinHeight="740">
+        Title="PocketFull — Müşteri hesapları" Width="1200" Height="900" MinWidth="980" MinHeight="740">
   <Window.Resources>
     <uc:InitialsConverter x:Key="InitialsConverter"/>
     <uc:AvatarBackgroundConverter x:Key="AvatarBackgroundConverter"/>
@@ -24,11 +24,11 @@
             <PathIcon Width="15" Height="15" Foreground="{DynamicResource OnAccentBrush}"
                       Data="F0 M5,2 H20 V19 H6 A3,3 0 0 1 3,16 V5 A3,3 0 0 1 6,2 Z M6,4 A1,1 0 0 0 5,5 V13 A3,3 0 0 1 6,13 H18 V4 Z M6,15 A1,1 0 0 0 6,17 H18 V15 Z M8,6 H15 V7.5 H8 Z M8,9 H13 V10.5 H8 Z"/>
           </Border>
-          <TextBlock Text="CreditBook" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-          <TextBlock Text="Çevrimdışı hesap defteri" Classes="caption" VerticalAlignment="Center" Margin="2,1,0,0"/>
+          <TextBlock Text="PocketFull" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <TextBlock x:Name="SloganText" Text="Dükkanının hesap defteri" Classes="caption" VerticalAlignment="Center" Margin="2,1,0,0"/>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-          <Button Classes="pill" Content="⌘K Ara" Click="OnSearchShortcutClick" ToolTip.Tip="Müşteri ara (Ctrl/Cmd+K)" VerticalAlignment="Center"/>
+          <Button x:Name="SearchShortcutButton" Classes="pill" Content="Ctrl+K Ara" Click="OnSearchShortcutClick" ToolTip.Tip="Müşteri ara (Ctrl+K)" VerticalAlignment="Center"/>
           <Button Classes="quiet small" Content="Yenile" Command="{Binding RefreshCommand}" VerticalAlignment="Center"/>
           <Button Classes="quiet small" Content="Yedek al" Click="OnBackupClick" IsEnabled="{Binding CanEdit}" VerticalAlignment="Center"/>
           <Button Classes="pill" Click="OnBackupSettingsClick" IsEnabled="{Binding CanEdit}" ToolTip.Tip="{Binding BackupStatusText}" VerticalAlignment="Center">
@@ -56,6 +56,12 @@
             <ComboBoxItem Content="Koyu tema"/>
             <ComboBoxItem Content="Sistem"/>
           </ComboBox>
+          <Button x:Name="AboutButton" Classes="quiet small" Click="OnAboutClick" Width="30" Height="30" Padding="0"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center"
+                  ToolTip.Tip="Hakkımızda" AutomationProperties.Name="Hakkımızda">
+            <PathIcon Width="16" Height="16"
+                      Data="F0 M12,2 A10,10 0 1 1 11.99,2 Z M12,3.8 A8.2,8.2 0 1 0 12.01,3.8 Z M11,10.5 H13 V17 H11 Z M11,7 H13 V9 H11 Z"/>
+          </Button>
         </StackPanel>
       </Grid>
     </Border>
