@@ -1,0 +1,2 @@
+# Git Bash, CRLF satır sonlu betiği çalıştıramaz.
+*.sh text eol=lf

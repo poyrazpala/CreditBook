@@ -1,4 +1,6 @@
-# CreditBook
+# PocketFull
+
+*Dükkanının hesap defteri*
 
 Offline customer, debt, and collection ledger for small businesses.
 A .NET 10 + Avalonia desktop application that keeps its data locally in SQLite.
@@ -13,7 +15,8 @@ dotnet run --project CreditBook.UI
 ```
 
 The database is stored in the operating system's ApplicationData folder as
-`CreditBook/creditbook.db`. To use a different file during development, set the
+`CreditBook/creditbook.db` (the folder keeps the earlier product name, so an existing ledger is
+found after an update). To use a different file during development, set the
 `CREDITBOOK_DB_PATH=/full/path/test.db` environment variable.
 
 ## Architecture
@@ -178,10 +181,41 @@ exit code. In environments with restricted package access, build with `-m:1` and
 packaging/macos/build-dmg.sh 1.3.0
 ```
 
-Writes `output/macos/CreditBook-<version>-macOS-Apple-Silicon.dmg` and never overwrites an existing
-file. The app carries its own .NET runtime and needs macOS 12 or newer on Apple Silicon. It is signed
+Writes `output/macos/PocketFull-<version>-macOS-Apple-Silicon.dmg` and never overwrites an existing
+file. The app is `PocketFull.app`; an earlier `CreditBook.app` in Applications is not replaced by it,
+so quit and delete the old one (the ledger is not inside the app and stays). The app carries its own .NET runtime and needs macOS 12 or newer on Apple Silicon. It is signed
 ad hoc and not notarized by Apple, so a downloaded copy has to be allowed once in System Settings →
 Privacy & Security.
+
+## Windows package
+
+```sh
+packaging/windows/build-zip.sh 1.3.2
+```
+
+Runs on macOS or in Git Bash and writes `output/windows/PocketFull-<version>-Windows-x64.zip`, never
+overwriting an existing file. It is for 64-bit Windows (x64) and carries the .NET and ASP.NET
+runtimes, so nothing has to be installed.
+
+To use it, extract the whole ZIP to a folder you can write to (do not run it from inside the ZIP)
+and start `PocketFull\PocketFull.exe`. The executable is not code signed, so Windows SmartScreen may
+warn on first launch. To update, close the app and replace the extracted folder; the ledger is kept
+in `%APPDATA%\CreditBook`, outside that folder.
+
+## Moving the ledger from a Mac to Windows
+
+A local backup file carries the whole ledger.
+
+1. On the Mac, press **Yedek al** and choose a folder. A `PocketFull_backup_<date>.db` file is written.
+2. Copy that file to the Windows computer, for example on a USB stick. It is not encrypted and holds
+   customer data, so do not leave copies behind.
+3. On Windows, open **Yedek / Drive**, choose **Yerel yedek seç ve incele…**, and pick the file.
+4. Check the date, customer count and open balance, then confirm. The backup **replaces** the whole
+   ledger on that computer (a safety copy is taken first); records are not merged.
+
+Stop entering records on the Mac once the file is taken, because the two computers do not
+synchronize. Phone pairings, the backup settings, the recovery key and the Google connection are not
+in the file and have to be set up again on Windows.
 
 ## Next phase
 
