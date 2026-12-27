@@ -60,12 +60,17 @@ internal static class DatabaseSetup
         if (!foreignKeys.SetEquals(expectedForeignKeys)) throw new InvalidOperationException(unrecognized);
     }
 
+    /// <summary>Compares full paths; Windows file names are case-insensitive.</summary>
+    public static bool IsSamePath(string first, string second) => string.Equals(Path.GetFullPath(first), Path.GetFullPath(second),
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+
+    // Unpooled on both sides: a pooled handle would keep the backup file locked on Windows.
     public static void Backup(string source, string destination)
     {
         var targetPath = Path.GetFullPath(destination);
         if (File.Exists(targetPath)) throw new ArgumentException("Bu yedek dosyası zaten var.");
-        using var original = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = source, Mode = SqliteOpenMode.ReadOnly }.ToString());
-        using var target = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = targetPath, Mode = SqliteOpenMode.ReadWriteCreate }.ToString());
+        using var original = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = source, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        using var target = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = targetPath, Mode = SqliteOpenMode.ReadWriteCreate, Pooling = false }.ToString());
         original.Open(); target.Open();
         original.BackupDatabase(target);
     }

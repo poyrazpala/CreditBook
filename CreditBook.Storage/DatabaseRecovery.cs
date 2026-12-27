@@ -12,14 +12,14 @@ public static class DatabaseRecovery
 {
     public static BackupPreview Inspect(string source) => WithCandidate(source, candidate =>
     {
-        var ledger = new Ledger(candidate);
+        var ledger = Ledger.OpenUnpooled(candidate);
         var customers = ledger.GetCustomers();
         return new BackupPreview(customers.Count, customers.Sum(c => c.Balance), File.GetLastWriteTime(source));
     });
 
     public static string Restore(string destination, string source)
     {
-        if (Path.GetFullPath(source) == Path.GetFullPath(destination))
+        if (DatabaseSetup.IsSamePath(source, destination))
             throw new ArgumentException("Açık veritabanı kendisinin üzerine geri yüklenemez.");
         return WithCandidate(source, candidate =>
         {
@@ -54,7 +54,8 @@ public static class DatabaseRecovery
                 using var reader = command.ExecuteReader();
                 if (reader.Read()) throw new ArgumentException("Yedekte kopuk kayıt bağlantıları var.");
             }
-            var options = new DbContextOptionsBuilder<CreditBookDbContext>().UseSqlite("Data Source=" + candidate).Options;
+            var options = new DbContextOptionsBuilder<CreditBookDbContext>()
+                .UseSqlite(new SqliteConnectionStringBuilder { DataSource = candidate, Pooling = false }.ToString()).Options;
             using (var db = new CreditBookDbContext(options))
             {
                 db.Database.OpenConnection();
@@ -67,7 +68,7 @@ public static class DatabaseRecovery
                 if (applied.Except(known).Any() || !applied.SequenceEqual(known.Take(applied.Length)))
                     throw new ArgumentException("Yedek daha yeni veya tanınmayan bir sürüme ait.");
             }
-            _ = new Ledger(candidate); // Strict legacy adoption, migrations on disposable copy only.
+            _ = Ledger.OpenUnpooled(candidate); // Strict legacy adoption, migrations on disposable copy only.
             using (var db = new CreditBookDbContext(options))
             {
                 db.Database.OpenConnection();
@@ -83,7 +84,7 @@ public static class DatabaseRecovery
                     if (!actual.SetEquals(expected)) throw new ArgumentException("Yedek CreditBook şemasıyla uyumlu değil.");
                 }
             }
-            var check = new Ledger(candidate);
+            var check = Ledger.OpenUnpooled(candidate);
             foreach (var customer in check.GetCustomers()) _ = check.GetAccount(customer.Id);
             return use(candidate);
         }
@@ -91,7 +92,7 @@ public static class DatabaseRecovery
         { throw new ArgumentException("Yedek doğrulanamadı; mevcut defter değiştirilmedi. " + ex.Message, ex); }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            // Every candidate connection is unpooled, so the live ledger's pool can stay.
             Directory.Delete(folder, true);
         }
     }

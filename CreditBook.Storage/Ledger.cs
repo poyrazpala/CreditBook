@@ -11,13 +11,19 @@ public sealed partial class Ledger
     private readonly TimeProvider _clock;
     public string DatabasePath { get; }
 
-    public Ledger(string databasePath, TimeProvider? clock = null)
+    public Ledger(string databasePath, TimeProvider? clock = null) : this(databasePath, clock, pooling: true) { }
+
+    /// <summary>Opens a backup or temporary copy without leaving a pooled file handle behind.</summary>
+    internal static Ledger OpenUnpooled(string databasePath) => new(databasePath, null, pooling: false);
+
+    private Ledger(string databasePath, TimeProvider? clock, bool pooling)
     {
         DatabasePath = Path.GetFullPath(databasePath);
         Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
         _clock = clock ?? TimeProvider.System;
-        _options = new DbContextOptionsBuilder<CreditBookDbContext>()
-            .UseSqlite(new SqliteConnectionStringBuilder { DataSource = DatabasePath }.ToString()).Options;
+        var connection = new SqliteConnectionStringBuilder { DataSource = DatabasePath };
+        if (!pooling) connection.Pooling = false;
+        _options = new DbContextOptionsBuilder<CreditBookDbContext>().UseSqlite(connection.ToString()).Options;
         using var db = Open();
         DatabaseSetup.Initialize(db, DatabasePath);
     }
@@ -209,7 +215,7 @@ public sealed partial class Ledger
 
     public void Backup(string destination)
     {
-        if (Path.GetFullPath(destination) == DatabasePath)
+        if (DatabaseSetup.IsSamePath(destination, DatabasePath))
             throw new ArgumentException("Yedek dosyası mevcut veritabanının üzerine yazılamaz.");
         DatabaseSetup.Backup(DatabasePath, destination);
     }

@@ -38,7 +38,7 @@ public static class BackupTests
                 var manual=reopened.CreateManualBackupAsync(ledger.GetRevision()).GetAwaiter().GetResult();
                 ledger.AddCustomer("Veli","05551234569");clock.Now=clock.Now.AddDays(31);reopened.RunDueAsync(ledger.GetRevision()).GetAwaiter().GetResult();
                 Assert(File.Exists(manual));Assert(Directory.GetFiles(Path.Combine(dir,"backups"),"*.db").Length==2);
-            } finally { Directory.Delete(dir,true); }
+            } finally { DeleteFolder(dir); }
         });
         test("Offline cloud upload remains pending across restart then retries and honors changed-only interval", () => {
             var dir=Path.Combine(Path.GetTempPath(),"creditbook-cloud-test-"+Guid.NewGuid());Directory.CreateDirectory(dir);
@@ -60,10 +60,11 @@ public static class BackupTests
                 var key=service.ExportRecoveryKey();var otherDb=Path.Combine(dir,"new-machine.db");new Ledger(otherDb);
                 var newMachine=new BackupService(otherDb,new HttpClient(),secrets,clock,cloud);newMachine.ImportRecoveryKey(key);Assert(newMachine.ExportRecoveryKey()==key);
                 var restored=Path.Combine(dir,"download.db");newMachine.DownloadDecryptedAsync("backup",key,restored).GetAwaiter().GetResult();Assert(new Ledger(restored).GetCustomers().Single().Name=="Ali");
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); // Windows cannot read the file while the pool holds it open.
                 var original=File.ReadAllBytes(restored);var blocked=false;
                 try {newMachine.DownloadDecryptedAsync("backup",key,restored).GetAwaiter().GetResult();}catch(IOException) {blocked=true;}
                 Assert(blocked);Assert(File.ReadAllBytes(restored).SequenceEqual(original));
-            }finally {Directory.Delete(dir,true);}
+            }finally {DeleteFolder(dir);}
         });
         test("Concurrent edits record the exact backup snapshot revision and keep later edits pending", () => {
             var dir=Path.Combine(Path.GetTempPath(),"creditbook-concurrent-backup-"+Guid.NewGuid());Directory.CreateDirectory(dir);
@@ -79,13 +80,15 @@ public static class BackupTests
                 ledger.UpdateCustomer(customer,"After upload","05551234567",null);service.RunDueAsync(ledger.GetRevision()).GetAwaiter().GetResult();Assert(cloud.Archives.Count==2);Assert(!service.Status.CloudPending);
                 clock.Now=clock.Now.AddDays(1);ledger.UpdateCustomer(customer,"Before upload","05551234567",null);service.RunDueAsync(ledger.GetRevision()).GetAwaiter().GetResult();
                 Assert(Directory.GetFiles(service.Options.LocalFolder,"creditbook-auto-*.db").Length==1);
-            }finally {Directory.Delete(dir,true);}
+            }finally {DeleteFolder(dir);}
         });
         test("Automatic cloud upload leaves offline ledger editing available until the network returns", () => OfflineEditingDuringUpload().GetAwaiter().GetResult());
         test("Google desktop OAuth validates state and PKCE, refreshes tokens and restricts Drive writes", () => GoogleFlow().GetAwaiter().GetResult());
         test("Google sign-in survives silent browser connections and explains Google's errors without leaking the response", () => GoogleErrors().GetAwaiter().GetResult());
     }
     static void Assert(bool value,[System.Runtime.CompilerServices.CallerLineNumber]int line=0) { if(!value) throw new Exception("Backup assertion failed at BackupTests.cs:"+line); }
+    /// <summary>Windows refuses to delete a database that a pooled connection still holds open.</summary>
+    static void DeleteFolder(string path) { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); Directory.Delete(path,true); }
     static void Reject(Action action) { try { action(); } catch(CryptographicException) { return; } throw new Exception("Expected cryptographic rejection"); }
     static async Task OfflineEditingDuringUpload()
     {
@@ -109,7 +112,7 @@ public static class BackupTests
         }finally {
             release.TrySetResult();
             if(vm is not null)await vm.PauseAutomaticBackupsAsync().WaitAsync(TimeSpan.FromSeconds(10));
-            Directory.Delete(directory,true);
+            DeleteFolder(directory);
         }
     }
     static async Task GoogleErrors()

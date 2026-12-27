@@ -75,7 +75,7 @@ public sealed class BackupService
         try {
             var now=clock.GetUtcNow();var errors=new List<string>();
             if(state.LocalRevision!=revision &&(state.Status.LastLocalBackup==null||TimeZoneInfo.ConvertTime(state.Status.LastLocalBackup.Value,clock.LocalTimeZone).Date<clock.GetLocalNow().Date)) {
-                try {var path=CreateLocal(false,now);var snapshotRevision=new Ledger(path).GetRevision();lock(stateLock){state=state with {LocalRevision=snapshotRevision,Status=state.Status with {LastLocalBackup=now}};Save();}PruneLocal(now);}
+                try {var path=CreateLocal(false,now);var snapshotRevision=Ledger.OpenUnpooled(path).GetRevision();lock(stateLock){state=state with {LocalRevision=snapshotRevision,Status=state.Status with {LastLocalBackup=now}};Save();}PruneLocal(now);}
                 catch(Exception e) when(e is not OperationCanceledException) {errors.Add("Yerel yedek: "+e.Message);}
             }
             var connected=false;
@@ -100,7 +100,7 @@ public sealed class BackupService
     {
         await operation.WaitAsync(cancellationToken);
         try {
-            var now=clock.GetUtcNow();var path=CreateLocal(true,now);var localRevision=new Ledger(path).GetRevision();
+            var now=clock.GetUtcNow();var path=CreateLocal(true,now);var localRevision=Ledger.OpenUnpooled(path).GetRevision();
             lock(stateLock){state=state with {LocalRevision=localRevision,Status=state.Status with {LastLocalBackup=now}};Save();}
             if(uploadToCloud) {
                 var cloudRevision=await Upload(true,now,cancellationToken);
@@ -137,7 +137,7 @@ public sealed class BackupService
     async Task<string> Upload(bool manual,DateTimeOffset now,CancellationToken ct)
     {
         var key=ExportRecoveryKey();var temporary=Path.Combine(Path.GetDirectoryName(dbPath)!,".creditbook-upload-"+Guid.NewGuid()+".db");
-        try {new Ledger(dbPath).Backup(temporary);var snapshotRevision=new Ledger(temporary).GetRevision();var bytes=await File.ReadAllBytesAsync(temporary,ct);byte[] encrypted;try {encrypted=BackupArchive.Encrypt(bytes,key);}finally {CryptographicOperations.ZeroMemory(bytes);}await cloud.UploadAsync(encrypted,now,manual,BackupArchive.KeyId(key),ct);return snapshotRevision;}
+        try {new Ledger(dbPath).Backup(temporary);var snapshotRevision=Ledger.OpenUnpooled(temporary).GetRevision();var bytes=await File.ReadAllBytesAsync(temporary,ct);byte[] encrypted;try {encrypted=BackupArchive.Encrypt(bytes,key);}finally {CryptographicOperations.ZeroMemory(bytes);}await cloud.UploadAsync(encrypted,now,manual,BackupArchive.KeyId(key),ct);return snapshotRevision;}
         finally {if(File.Exists(temporary))File.Delete(temporary);}
     }
     void PruneLocal(DateTimeOffset now)

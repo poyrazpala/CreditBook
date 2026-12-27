@@ -133,6 +133,20 @@ Test("Restore validates candidate and keeps a safety copy", () => {
  using(var connection=new Microsoft.Data.Sqlite.SqliteConnection("Data Source="+foreign)) {connection.Open();using var command=connection.CreateCommand();command.CommandText="CREATE TABLE OtherApp (Id INTEGER PRIMARY KEY)";command.ExecuteNonQuery();}
  Reject(()=>DatabaseRecovery.Restore(original.DatabasePath,foreign));Equal(75m,new Ledger(original.DatabasePath).GetCustomers().Single().Balance);
 });
+// Windows refuses to move or delete a file that is still open, so nothing here may clear the connection pools.
+Test("Backup files are free to move and delete while the ledger is open", () => {
+ var l=Open("free-files");var c=l.AddCustomer("Ali","05551234567");l.AddDebt(c,10,null,DateTime.Today);
+ var backup=Path.Combine(folder,"free-backup.db");var moved=Path.Combine(folder,"free-moved.db");
+ l.Backup(backup);File.Move(backup,moved);l.AddDebt(c,5,null,DateTime.Today);
+ Equal(10m,DatabaseRecovery.Inspect(moved).Balance);
+ var safety=DatabaseRecovery.Restore(l.DatabasePath,moved);File.Delete(moved);File.Delete(safety);
+ Equal(10m,l.GetCustomers().Single().Balance);l.AddDebt(c,5,null,DateTime.Today);Equal(15m,l.GetCustomers().Single().Balance);
+});
+Test("A ledger is recognized as itself in the way the system compares file names", () => {
+ var l=Open("same-path");l.AddCustomer("Ali","05551234567");Reject(()=>DatabaseRecovery.Restore(l.DatabasePath,l.DatabasePath));Reject(()=>l.Backup(l.DatabasePath));
+ if(!OperatingSystem.IsWindows())return;
+ var upper=l.DatabasePath.ToUpperInvariant();Reject(()=>DatabaseRecovery.Restore(l.DatabasePath,upper));Reject(()=>l.Backup(upper));
+});
 Test("Only one desktop session may write a ledger", () => {
  var path=Path.Combine(folder,"session.db");
  using(var first=new LedgerSession(path)) {
