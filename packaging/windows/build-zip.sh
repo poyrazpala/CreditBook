@@ -1,10 +1,10 @@
 #!/bin/bash
-# packaging/windows/build-zip.sh 1.3.3 : builds output/windows/<name>-<version>-Windows-x64.zip.
+# packaging/windows/build-zip.sh 1.4.0 : builds output/windows/<name>-<version>-Windows-x64.zip.
 # Runs on macOS and in Git Bash. The app carries its own .NET and ASP.NET, so nothing has to be installed.
 # The executable is not code signed. The name comes from AppDisplayName in PocketFull.UI.csproj.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-version="${1:?Sürüm verin, örneğin: packaging/windows/build-zip.sh 1.3.3}"
+version="${1:?Sürüm verin, örneğin: packaging/windows/build-zip.sh 1.4.0}"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Geçersiz sürüm: $version" >&2; exit 1; }
 project="PocketFull.UI/PocketFull.UI.csproj"
 name="$(dotnet msbuild "$project" -getProperty:AppDisplayName | tr -d '\r')"

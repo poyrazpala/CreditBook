@@ -173,7 +173,7 @@ exit code. In environments with restricted package access, build with `-m:1` and
 ## macOS package
 
 ```sh
-packaging/macos/build-dmg.sh 1.3.3
+packaging/macos/build-dmg.sh 1.4.0
 ```
 
 Writes `output/macos/PocketFull-<version>-macOS-Apple-Silicon.dmg` and never overwrites an existing
@@ -185,7 +185,7 @@ Apple, so a downloaded copy has to be allowed once in System Settings → Privac
 ## Windows package
 
 ```sh
-packaging/windows/build-zip.sh 1.3.3
+packaging/windows/build-zip.sh 1.4.0
 ```
 
 Runs on macOS or in Git Bash and writes `output/windows/PocketFull-<version>-Windows-x64.zip`, never
