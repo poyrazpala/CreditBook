@@ -1,9 +1,9 @@
 #!/bin/bash
-# packaging/macos/build-dmg.sh 1.4.0 : builds output/macos/PocketFull-<version>-macOS-Apple-Silicon.dmg.
+# packaging/macos/build-dmg.sh 1.4.1 : builds output/macos/PocketFull-<version>-macOS-Apple-Silicon.dmg.
 # The app carries its own .NET, so nothing has to be installed. It is signed ad hoc, not notarized by Apple.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-version="${1:?Sürüm verin, örneğin: packaging/macos/build-dmg.sh 1.4.0}"
+version="${1:?Sürüm verin, örneğin: packaging/macos/build-dmg.sh 1.4.1}"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Geçersiz sürüm: $version" >&2; exit 1; }
 target="output/macos/PocketFull-$version-macOS-Apple-Silicon.dmg"
 [[ ! -e "$target" ]] || { echo "Zaten var, üzerine yazılmadı: $target" >&2; exit 1; }

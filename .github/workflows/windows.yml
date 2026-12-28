@@ -39,7 +39,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     env:
-      VERSION: 1.4.0
+      VERSION: 1.4.1
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v5
