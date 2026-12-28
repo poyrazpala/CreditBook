@@ -12,29 +12,29 @@ internal static class LedgerDialogs
     public static async Task<(string Reason, DateTime? Due)?> ReasonAsync(Window owner, string title, DateTime? due = null)
     {
         var dialog = NewWindow(title);
+        CalendarDates.CloseOnEscape(dialog);
         var panel = new StackPanel { Spacing = 13, Margin = new Thickness(22) };
-        panel.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
-        panel.Children.Add(Caption("İşlem gerekçesi kayıt geçmişinde saklanır."));
-        DatePicker? picker = null;
+        panel.Children.Add(new TextBlock { Text = title, Classes = { "heading" }, TextWrapping = TextWrapping.Wrap });
+        CalendarDatePicker? picker = null;
         if (due.HasValue)
         {
             var field = new StackPanel { Spacing = 4 };
-            field.Children.Add(new TextBlock { Text = "Yeni vade", FontSize = 11, Classes = { "caption" } });
-            picker = new DatePicker { SelectedDate = new DateTimeOffset(due.Value) };
+            field.Children.Add(new TextBlock { Text = "Yeni vade", Classes = { "caption" } });
+            picker = new CalendarDatePicker { SelectedDate = due.Value.Date };
             field.Children.Add(picker);
             panel.Children.Add(field);
         }
         var reason = new TextBox
         {
-            PlaceholderText = "İşlem gerekçesi (zorunlu)", AcceptsReturn = true, MinHeight = 84,
+            PlaceholderText = "İşlem gerekçesi (zorunlu)", AcceptsReturn = true, MinHeight = 84, VerticalContentAlignment = VerticalAlignment.Top,
             TextWrapping = TextWrapping.Wrap
         };
-        var error = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 11 };
+        var error = new TextBlock { TextWrapping = TextWrapping.Wrap };
         error.Classes.Add("error");
         panel.Children.Add(reason);
         panel.Children.Add(error);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-        var cancel = new Button { Content = "Vazgeç" };
+        var cancel = new Button { Content = "Vazgeç", IsCancel = true };
         cancel.Click += (_, _) => dialog.Close();
         var save = new Button { Content = "Kaydet" };
         save.Classes.Add("primary");
@@ -51,16 +51,18 @@ internal static class LedgerDialogs
         return await dialog.ShowDialog<(string, DateTime?)?>(owner);
     }
 
-    public static async Task<bool> ConfirmAsync(Window owner, string title, string message)
+    public static async Task<bool> ConfirmAsync(Window owner, string title, string message, string? confirm = null)
     {
         var dialog = NewWindow(title);
         var panel = new StackPanel { Spacing = 16, Margin = new Thickness(22) };
-        panel.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
-        panel.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, FontSize = 12 });
+        panel.Children.Add(new TextBlock { Text = title, Classes = { "heading" }, TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-        var cancel = new Button { Content = "Vazgeç" };
+        // Cancelling is the safe answer: it has the focus, and Esc chooses it too.
+        var cancel = new Button { Content = "Vazgeç", IsCancel = true };
         cancel.Click += (_, _) => dialog.Close(false);
-        var ok = new Button { Content = "Onayla" };
+        dialog.Opened += (_, _) => cancel.Focus();
+        var ok = new Button { Content = confirm ?? "Onayla" };
         ok.Classes.Add("primary");
         ok.Click += (_, _) => dialog.Close(true);
         buttons.Children.Add(cancel);
@@ -80,13 +82,6 @@ internal static class LedgerDialogs
         card.Bind(Border.BackgroundProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("SurfaceBrush"));
         card.Bind(Border.BorderBrushProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("LineBrush"));
         return card;
-    }
-
-    private static TextBlock Caption(string text)
-    {
-        var caption = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 11 };
-        caption.Classes.Add("caption");
-        return caption;
     }
 
     private static Window NewWindow(string title) => new()

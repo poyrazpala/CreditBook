@@ -47,26 +47,21 @@ flowchart LR
 
 ## Desktop UI
 
-The desktop app uses the calm, editorial **Sakin Defter** ("Calm Ledger") interface: quiet
-surfaces, hairline borders, generous spacing, and a restrained green accent. The application
-UI itself remains Turkish.
+The desktop app is made for small shops and keeps the screen as plain as a paper notebook. It opens
+on the overdue accounts; choosing a customer shows what they owe, two large buttons and one list.
+The application UI itself remains Turkish.
 
-- **Themes:** a persistent three-way selector for Light, Dark, and System. The choice is saved in
-  the user's ApplicationData folder and restored on the next launch; System follows the
-  operating system's appearance.
-- **Customer sidebar:** a business-wide receivable/overdue micro-summary, search with sorting,
-  quick filters (All / Indebted / Overdue) with live counts, monogram avatars with overdue
-  indicators, and an expandable inline New Customer drawer.
-- **Account workspace:** balance, family-total, and payment-score summary cards above a unified
-  Quick Command Strip. The strip switches between Collection, with one-click quick amount chips
-  (full balance, +100 ₺, +500 ₺, +1.000 ₺), and New Debt entry with amount, optional description,
-  debt date, and due date.
-- **Navigation and ledger views:** Ctrl+K on Windows/Linux or ⌘K on macOS focuses quick customer
-  search. Underline tabs separate Debts, Collection history, Customer, Statement, and Related
-  accounts. Debt lists use pill filters with a collapsible date-range filter, and each row shows
-  a live due-date countdown badge and a partial-payment progress bar.
-- **Backup / Google Drive:** a card-organized settings and recovery window for local backups,
-  the Google Drive connection, recovery-key handling, and restore.
+- **Customers:** a searchable list of names and balances. A dot marks overdue accounts, and the phone
+  number appears only where two customers share a name. Ctrl+K on Windows/Linux or ⌘K on macOS focuses
+  the search, and Enter opens the first match.
+- **Entries:** *Ödeme al* (take a payment) and *Borç yaz* (write a debt) open a short form in place.
+  While a payment is typed, one sentence says which debts it closes and what remains.
+- **Movements:** debts and payments in one list, newest first. Voided debts and reversed payments stay
+  visible, struck through. Each row's menu closes a debt, changes its due date, or undoes the record.
+- **Account menu (···):** open debts only, statement (CSV, PDF, print), customer details with the
+  payment score, related accounts, and removing an unused account.
+- **Settings:** phone access, backups and Google Drive, light/dark/system theme, text size, and
+  customer order. Theme and text size are remembered.
 
 ## Phone access
 

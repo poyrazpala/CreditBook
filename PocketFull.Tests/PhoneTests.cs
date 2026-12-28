@@ -507,7 +507,7 @@ public static class PhoneTests
                 var server = vm.GetPhoneServer();
                 var client = new Client(server);
                 Status(200, client.Post("/api/pair", new { code = server.CreatePairing(true).Code, name = "x" }, null));
-                vm.CustomerQuickFilter = "Borçlu";
+                TestUi.Select(vm, customer);
                 vm.NewPaymentAmount = "12";
                 vm.EditCustomerNote = "Taslak";
                 Status(200, client.Post($"/api/customers/{customer}/payments", Payment("100")));
@@ -536,6 +536,7 @@ public static class PhoneTests
             try
             {
                 vm.InitializeAsync().GetAwaiter().GetResult();
+                TestUi.Select(vm, customer);
                 vm.SetPhoneEnabledAsync(true).GetAwaiter().GetResult();
                 var server = vm.GetPhoneServer();
                 var client = new Client(server);
@@ -700,7 +701,7 @@ public static class PhoneTests
             var customer = Customer(rig.Ledger, 100);
             var vm = new MainWindowViewModel(rig.Ledger);
             vm.InitializeAsync().GetAwaiter().GetResult();
-            vm.CustomerQuickFilter = "Borçlu";
+            TestUi.Select(vm, customer);
             Task refresh, payment;
             using (new WriteBlock(rig.Database))
             {
@@ -715,7 +716,7 @@ public static class PhoneTests
             Wait(() => !vm.IsBusy, "payment");
             Equal("", vm.ErrorMessage);
             Equal(90m, vm.TotalDebtOfSelectedCustomer);
-            // The timer's refresh keeps the open account even when the filter would drop it.
+            // The timer's refresh keeps the open account when its debt is gone.
             rig.Ledger.RecordPayment(customer, 90, DateTime.Now);
             vm.RefreshInBackgroundAsync().GetAwaiter().GetResult();
             Equal(customer, vm.SelectedCustomer?.Id);
@@ -761,6 +762,7 @@ public static class PhoneTests
             rig.Ledger.RecordPayment(customer, 40, DateTime.Now);
             var vm = new MainWindowViewModel(rig.Ledger);
             vm.InitializeAsync().GetAwaiter().GetResult();
+            TestUi.Select(vm, customer);
             vm.IsBusy = true;
             var export = Path.Combine(rig.Folder, "statement.csv");
             foreach (var action in new Func<Task>[] { () => vm.RestoreAsync(copy), () => vm.BackupNowAsync(false), () => vm.ExportAsync(export, false) })
@@ -778,6 +780,7 @@ public static class PhoneTests
             var customer = Customer(rig.Ledger, 100);
             var vm = new MainWindowViewModel(rig.Ledger);
             vm.InitializeAsync().GetAwaiter().GetResult();
+            TestUi.Select(vm, customer);
             vm.NewPaymentAmount = "10";
             Task first, second;
             using (new WriteBlock(rig.Database))
@@ -881,7 +884,11 @@ public static class PhoneTests
             var server = vm.GetPhoneServer();
             var client = new Client(server);
             Status(200, client.Post("/api/pair", new { code = server.CreatePairing(true).Code, name = "x" }, null));
-            var amount = window.GetVisualDescendants().OfType<TextBox>().Single(t => t.PlaceholderText == "Tutar · ₺" && t.IsEffectivelyVisible);
+            var opened = vm.OpenAccountAsync(customer);
+            Pump(() => opened.IsCompleted && !vm.IsBusy && vm.IsAccountShown);
+            vm.OpenPaymentFormCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            var amount = window.FindControl<TextBox>("PaymentAmountBox")!;
             True(amount.Focus(), "Amount box cannot be focused");
             window.KeyTextInput("12");
             var becameBusy = false;

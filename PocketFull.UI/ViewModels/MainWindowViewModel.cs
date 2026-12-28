@@ -12,59 +12,49 @@ using PocketFull.Storage;
 
 namespace PocketFull.UI.ViewModels;
 
+public enum CustomerOrder { Name, Balance }
+
 public partial class MainWindowViewModel : ViewModelBase
 {
     private readonly Func<Ledger> _createLedger;
     private Ledger? _ledger;
     private bool _loadingSelection;
     private List<CustomerSummary> _allCustomers = new();
-    private List<DebtItemViewModel> _allDebts = new();
     public ObservableCollection<CustomerSummary> Customers { get; } = new();
     public ObservableCollection<CustomerSummary> Relatives { get; } = new();
     public ObservableCollection<CustomerSummary> AvailableRelativeOptions { get; } = new();
     public ObservableCollection<DebtItemViewModel> Debts { get; } = new();
     public ObservableCollection<PaymentItemViewModel> Payments { get; } = new();
-    public ObservableCollection<string> Notifications { get; } = new();
-    public ObservableCollection<OverdueSummary> OverdueItems { get; } = new();
 
     [ObservableProperty] private CustomerSummary? selectedCustomer;
     [ObservableProperty] private CustomerSummary? selectedRelativeToAdd;
     [ObservableProperty] private string searchText = "";
+    [ObservableProperty] private CustomerOrder customerSort = CustomerOrder.Name;
     [ObservableProperty] private string newCustomerName = "";
     [ObservableProperty] private string newCustomerPhone = "";
-    [ObservableProperty] private string newDebtAmount = "";
-    [ObservableProperty] private string newDebtDescription = "";
-    [ObservableProperty] private DateTimeOffset newDebtDate = DateTimeOffset.Now;
-    [ObservableProperty] private string newPaymentAmount = "";
-    [ObservableProperty] private DateTimeOffset newPaymentDate = DateTimeOffset.Now;
+    /// <summary>Why the new customer was refused, shown inside that form.</summary>
+    [ObservableProperty] private string newCustomerError = "";
     [ObservableProperty] private decimal totalDebtOfSelectedCustomer;
     [ObservableProperty] private decimal familyTotalDebt;
-    [ObservableProperty] private string errorMessage = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsTopErrorShown), nameof(IsReloadOffered), nameof(PaymentPreviewSegments))]
+    private string errorMessage = "";
     [ObservableProperty] private string infoMessage = "";
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanEdit))] private bool isBusy;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanEdit))] private bool isReady;
-    [ObservableProperty] private bool isNotificationPanelOpen;
-
-    // Calm-ledger micro summaries and quick UI state.
-    [ObservableProperty] private decimal totalReceivables;
-    [ObservableProperty] private decimal totalOverdueAmount;
-    [ObservableProperty] private int allCustomerCount;
-    [ObservableProperty] private int indebtedCustomerCount;
-    [ObservableProperty] private int overdueCustomerCount;
-    [ObservableProperty] private string customerQuickFilter = "Tümü";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanEdit), nameof(IsReloadOffered))] private bool isBusy;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanEdit), nameof(IsReloadOffered), nameof(IsOverviewShown))]
+    private bool isReady;
     [ObservableProperty] private bool isAddCustomerOpen;
-    [ObservableProperty] private bool isPaymentMode = true;
-    [ObservableProperty] private bool isDateFilterOpen;
-    // Names are not unique; overdue state is always matched by customer id.
+    // Names are not unique; per-customer marks are always matched by id.
     [ObservableProperty] private HashSet<int> overdueCustomerIds = new();
-    [ObservableProperty] private int overdueVersion;
+    [ObservableProperty] private HashSet<int> sharedNameIds = new();
+    [ObservableProperty] private int marksVersion;
 
     public bool CanEdit => !IsBusy && IsReady;
-    public bool IsDebtMode => !IsPaymentMode;
-    public bool HasSelectedCustomer => SelectedCustomer is not null;
-    public string RelativesSummaryText => Relatives.Count == 0 ? "Yakın hesap bağlı değil" : $"{Relatives.Count} yakın hesap";
+    /// <summary>The account on screen is loaded; false while another one is still on its way.</summary>
+    public bool IsAccountShown => _account is not null;
+    public bool IsReloadOffered => !IsReady && !IsBusy && ErrorMessage.Length > 0;
+    /// <summary>While an entry form is open the error is shown inside it, next to the typed text.</summary>
+    public bool IsTopErrorShown => ErrorMessage.Length > 0 && !IsEntryFormShown;
     public bool SelectedCustomerHasLowScore => SelectedCustomer is { Score: < 50 };
-    public int NotificationCount => Notifications.Count;
 
     public MainWindowViewModel(Ledger ledger) : this(() => ledger, false) { }
     public MainWindowViewModel(Func<Ledger> createLedger, bool enableBackups = true,
@@ -73,58 +63,69 @@ public partial class MainWindowViewModel : ViewModelBase
     { _createLedger = createLedger; _enableBackups = enableBackups; _backupFactory = backupFactory; _phoneFactory = phoneFactory; }
     public Task InitializeAsync() => RefreshAsync();
 
+    /// <summary>The load started by the last change of customer.</summary>
+    internal Task SelectionLoad { get; private set; } = Task.CompletedTask;
+
     partial void OnSearchTextChanged(string value) => ApplyFilter();
-    partial void OnCustomerQuickFilterChanged(string value) => ApplyFilter();
-    partial void OnIsPaymentModeChanged(bool value) => OnPropertyChanged(nameof(IsDebtMode));
-    partial void OnSelectedCustomerChanged(CustomerSummary? value)
+    partial void OnCustomerSortChanged(CustomerOrder value) => ApplyFilter();
+    /// <summary>The row highlighted in the list; a search may hide the open account, which stays open.</summary>
+    public CustomerSummary? ListedCustomer
     {
-        OnPropertyChanged(nameof(HasSelectedCustomer));
-        if (!_loadingSelection && !IsBusy)
+        get => Customers.FirstOrDefault(c => c.Id == SelectedCustomer?.Id);
+        // The list reports null while it is filtered or rebuilt; only a choice opens an account.
+        set
         {
-            // A back-dated collection must not carry over to the next customer.
-            NewPaymentDate = DateTimeOffset.Now;
-            ApplyAccount(null);
-            _ = RefreshAsync();
+            if (!_loadingSelection && value is not null && value.Id != SelectedCustomer?.Id) SelectedCustomer = value;
         }
     }
 
-    private DateTime _entryDay = DateTime.Today;
-
-    /// <summary>Entry dates left at their default follow the calendar while the app stays open overnight.</summary>
-    internal void RollEntryDates(DateTime today)
+    partial void OnSelectedCustomerChanged(CustomerSummary? value)
     {
-        if (today.Date == _entryDay) return;
-        var now = new DateTimeOffset(today);
-        if (NewPaymentDate.Date == _entryDay) NewPaymentDate = now;
-        if (NewDebtDate.Date == _entryDay && NewDebtDueDate.Date == _entryDay.AddDays(30)) NewDebtDate = now;
-        _entryDay = today.Date;
+        OnPropertyChanged(nameof(ListedCustomer));
+        if (!_loadingSelection && !IsBusy)
+        {
+            InfoMessage = "";
+            ApplyAccount(null);
+            SelectionLoad = RefreshAsync();
+        }
     }
+
+    /// <summary>Opens an account from outside the list, clearing a search that would hide it.</summary>
+    public async Task OpenAccountAsync(int customerId)
+    {
+        if (SelectedCustomer?.Id == customerId) return;
+        if (Customers.All(c => c.Id != customerId)) SearchText = "";
+        if (Customers.FirstOrDefault(c => c.Id == customerId) is not { } customer) return;
+        SelectedCustomer = customer;
+        await SelectionLoad;
+    }
+
+    [RelayCommand] private void ShowOverview() => SelectedCustomer = null;
 
     private void ApplyFilter()
     {
+        var wasLoading = _loadingSelection;
         _loadingSelection = true;
         try
         {
-            var id = SelectedCustomer?.Id;
-            Customers.Clear();
             var text = SearchText.Trim();
-            IEnumerable<CustomerSummary> filtered = _allCustomers;
-            filtered = CustomerQuickFilter switch
-            {
-                "Borçlu" => filtered.Where(c => c.Balance > 0),
-                "Geciken" => filtered.Where(c => OverdueCustomerIds.Contains(c.Id)),
-                _ => filtered
-            };
-            filtered = filtered.Where(c => text.Length == 0
+            var filtered = _allCustomers.Where(c => text.Length == 0
                 || c.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
                 || (c.Phone?.Contains(text) ?? false));
-            filtered = CustomerSort == "Bakiye (yüksekten)" ? filtered.OrderByDescending(c => c.Balance).ThenBy(c => c.Name)
-                : CustomerSort == "Bakiye (düşükten)" ? filtered.OrderBy(c => c.Balance).ThenBy(c => c.Name) : filtered.OrderBy(c => c.Name);
-            foreach (var customer in filtered) Customers.Add(customer);
-            SelectedCustomer = Customers.FirstOrDefault(c => c.Id == id);
-            if (SelectedCustomer is null) ApplyAccount(null);
+            filtered = CustomerSort == CustomerOrder.Balance
+                ? filtered.OrderByDescending(c => c.Balance).ThenBy(c => c.Name) : filtered.OrderBy(c => c.Name);
+            Replace(Customers, filtered.ToList());
+            OnPropertyChanged(nameof(ListedCustomer));
         }
-        finally { _loadingSelection = false; }
+        finally { _loadingSelection = wasLoading; }
+    }
+
+    /// <summary>Leaves an unchanged list alone, so that a refresh does not move the keyboard or close a menu.</summary>
+    private static void Replace<T>(ObservableCollection<T> target, IReadOnlyList<T> items)
+    {
+        if (target.SequenceEqual(items)) return;
+        target.Clear();
+        foreach (var item in items) target.Add(item);
     }
 
     [RelayCommand]
@@ -154,80 +155,69 @@ public partial class MainWindowViewModel : ViewModelBase
         _ledger ??= _createLedger();
         var customers = _ledger.GetCustomers();
         var id = customers.FirstOrDefault(c => c.Id == preferredId)?.Id;
-        if (!id.HasValue && preferredId is null) id = customers.FirstOrDefault()?.Id;
         return new LedgerState(customers, id.HasValue ? _ledger.GetAccount(id.Value) : null, _ledger.GetOverdue());
     });
 
-    private async Task LoadAsync(int? preferredId) => ApplyState(await ReadStateAsync(preferredId), keepSelection: false);
+    private async Task LoadAsync(int? preferredId) => ApplyState(await ReadStateAsync(preferredId));
 
     private sealed record LedgerState(IReadOnlyList<CustomerSummary> Customers, AccountSummary? Account, IReadOnlyList<OverdueSummary> Overdue);
 
-    private void ApplyState(LedgerState state, bool keepSelection)
+    private void ApplyState(LedgerState state)
     {
         _allCustomers = state.Customers.ToList();
-
-        // Refresh the calm-ledger summaries before the list filter so "Geciken" is accurate.
-        Notifications.Clear();
-        OverdueItems.Clear();
-        foreach (var n in state.Overdue)
-        {
-            Notifications.Add($"{n.CustomerName}: {n.Outstanding:N2} ₺ kalan borcun vadesi geçti (borç: {n.Date:dd.MM.yyyy}).");
-            OverdueItems.Add(n);
-        }
         OverdueCustomerIds = state.Overdue.Select(n => n.CustomerId).ToHashSet();
-        OverdueVersion++;
-        TotalReceivables = _allCustomers.Sum(c => c.Balance);
-        TotalOverdueAmount = state.Overdue.Sum(n => n.Outstanding);
-        AllCustomerCount = _allCustomers.Count;
-        IndebtedCustomerCount = _allCustomers.Count(c => c.Balance > 0);
-        OverdueCustomerCount = OverdueCustomerIds.Count;
-        OnPropertyChanged(nameof(NotificationCount));
-
-        // A phone write can move the open account out of the quick filter; keep it open with its drafts.
-        if (keepSelection && state.Account is { } open && CustomerQuickFilter switch
-        {
-            "Borçlu" => open.Customer.Balance <= 0,
-            "Geciken" => !OverdueCustomerIds.Contains(open.Customer.Id),
-            _ => false
-        }) CustomerQuickFilter = "Tümü";
+        SharedNameIds = _allCustomers.GroupBy(c => c.Name.Trim(), StringComparer.CurrentCultureIgnoreCase)
+            .Where(g => g.Count() > 1).SelectMany(g => g.Select(c => c.Id)).ToHashSet();
+        MarksVersion++;
+        ApplyOverview(state.Overdue);
 
         _loadingSelection = true;
         try
         {
             ApplyFilter();
-            SelectedCustomer = Customers.FirstOrDefault(c => c.Id == state.Account?.Customer.Id);
-            ApplyAccount(SelectedCustomer is null ? null : state.Account);
+            SelectedCustomer = _allCustomers.FirstOrDefault(c => c.Id == state.Account?.Customer.Id);
+            ApplyAccount(state.Account);
         }
         finally { _loadingSelection = false; }
     }
 
+    private AccountSummary? _account;
+
     private void ApplyAccount(AccountSummary? account)
     {
-        Debts.Clear(); Payments.Clear(); Relatives.Clear(); AvailableRelativeOptions.Clear();
+        _account = account;
+        ApplyEntryDrafts(SelectedCustomer?.Id);
+        var relativeToAdd = SelectedRelativeToAdd?.Id;
+        Debts.Clear(); Payments.Clear();
         TotalDebtOfSelectedCustomer = account?.Customer.Balance ?? 0;
         FamilyTotalDebt = account?.FamilyBalance ?? 0;
         if (account is not null)
         {
-            _allDebts = account.Debts.Select(d => new DebtItemViewModel(d)).ToList();
-            ApplyDebtFilter();
-            foreach (var p in account.Payments) Payments.Add(new PaymentItemViewModel(p));
-            foreach (var r in account.Relatives) Relatives.Add(r);
-            foreach (var c in _allCustomers.Where(c => c.Id != account.Customer.Id && !account.Relatives.Any(r => r.Id == c.Id)))
-                AvailableRelativeOptions.Add(c);
+            foreach (var debt in account.Debts.OrderByDescending(d => d.Date).ThenByDescending(d => d.Id))
+                Debts.Add(new DebtItemViewModel(debt));
+            foreach (var payment in account.Payments) Payments.Add(new PaymentItemViewModel(payment));
         }
-        else _allDebts.Clear();
-        DueDateHistory.Clear();
-        if (account is not null)
-            foreach (var change in account.DueDateChanges)
-                DueDateHistory.Add($"Borç #{change.DebtId}: {change.OldDueDate:dd.MM.yyyy} → {change.NewDueDate:dd.MM.yyyy} · {change.ChangedAt:dd.MM.yyyy HH:mm} · {change.Reason}");
+        Replace(Relatives, account?.Relatives ?? []);
+        Replace(AvailableRelativeOptions, account is null ? [] : _allCustomers
+            .Where(c => c.Id != account.Customer.Id && account.Relatives.All(r => r.Id != c.Id)).ToList());
+        // A refresh keeps the choice waiting in the relatives window.
+        SelectedRelativeToAdd = AvailableRelativeOptions.FirstOrDefault(c => c.Id == relativeToAdd);
+        ApplyDueDateHistory(account);
         ApplyCustomerEditor(account?.Customer);
-        SelectedRelativeToAdd = null;
-        OnPropertyChanged(nameof(SelectedCustomerHasLowScore));
-        OnPropertyChanged(nameof(RelativesSummaryText));
-        OnPropertyChanged(nameof(HasSelectedCustomer));
+        ApplyMovements();
+        NotifyAccount();
     }
 
-    private async Task MutateAsync(Action<Ledger> action, Action? onSuccess = null)
+    private void NotifyAccount()
+    {
+        foreach (var name in new[] { nameof(IsAccountShown), nameof(IsOverviewShown), nameof(SelectedCustomerHasLowScore),
+            nameof(HasDebt), nameof(HasOverdueAmount), nameof(OverdueText), nameof(IsEntryFormShown), nameof(IsTopErrorShown),
+            nameof(PaymentPreviewSegments), nameof(FamilyTotalText) })
+            OnPropertyChanged(name);
+    }
+
+    private async Task MutateAsync(Action<Ledger> action, Action? onSuccess = null, Func<string>? report = null,
+        Action<string>? refused = null)
     {
         if (!await BeginActionAsync()) return;
         IsBusy = true; ErrorMessage = ""; InfoMessage = "";
@@ -237,9 +227,20 @@ public partial class MainWindowViewModel : ViewModelBase
             await Task.Run(() => action(_ledger!));
             onSuccess?.Invoke();
             await LoadAsync(selectedId);
+            if (report is not null) InfoMessage = report();
             ScheduleBackup();
         }
-        catch (ArgumentException ex) { ErrorMessage = ex.Message; }
+        catch (ArgumentException ex)
+        {
+            // What was on screen may be out of date; typed text stays because the customer does.
+            try
+            {
+                await LoadAsync(selectedId);
+                if (refused is null) ErrorMessage = ex.Message;
+                else refused(ex.Message);
+            }
+            catch (Exception load) { ShowLoadFailure(load); }
+        }
         catch (Exception ex)
         {
             IsReady = false;
@@ -249,13 +250,16 @@ public partial class MainWindowViewModel : ViewModelBase
         finally { IsBusy = false; }
     }
 
-    [RelayCommand] private Task AddCustomerAsync()
+    [RelayCommand] private async Task AddCustomerAsync()
     {
         var name = NewCustomerName; var phone = NewCustomerPhone;
-        return MutateAsync(l => l.AddCustomer(name, phone), () =>
+        var added = 0;
+        NewCustomerError = "";
+        await MutateAsync(l => added = l.AddCustomer(name, phone), () =>
         {
             NewCustomerName = ""; NewCustomerPhone = ""; IsAddCustomerOpen = false;
-        });
+        }, refused: message => NewCustomerError = message);
+        if (added != 0) await OpenAccountAsync(added);
     }
     [RelayCommand] private Task ArchiveCustomerAsync(CustomerSummary? customer) => customer is null
         ? Task.CompletedTask : MutateAsync(l => l.ArchiveCustomer(customer.Id));
@@ -269,68 +273,15 @@ public partial class MainWindowViewModel : ViewModelBase
         var customer = SelectedCustomer;
         return customer is null || relative is null ? Task.CompletedTask : MutateAsync(l => l.UnlinkRelative(customer.Id, relative.Id));
     }
-    [RelayCommand] private Task AddDebtAsync()
-    {
-        var customer = SelectedCustomer; var amount = NewDebtAmount; var description = NewDebtDescription; var date = NewDebtDate.Date;
-        var due = NewDebtDueDate.Date;
-        return customer is null ? Task.CompletedTask : MutateAsync(l => l.AddDebt(customer.Id, LedgerRules.ParseAmount(amount), description, date, due),
-            () => { NewDebtAmount = ""; NewDebtDescription = ""; NewDebtDate = DateTimeOffset.Now; NewDebtDueDate = NewDebtDate.AddDays(30); });
-    }
-    [RelayCommand] private Task RecordPaymentAsync()
-    {
-        var customer = SelectedCustomer; var amount = NewPaymentAmount; var day = NewPaymentDate.Date;
-        return customer is null ? Task.CompletedTask : MutateAsync(l => l.RecordPayment(customer.Id, LedgerRules.ParseAmount(amount), LedgerRules.PaymentDate(day, DateTime.Now)),
-            () => { NewPaymentAmount = ""; NewPaymentDate = DateTimeOffset.Now; });
-    }
-    [RelayCommand] private Task SettleDebtAsync(DebtItemViewModel? item) => item is null ? Task.CompletedTask : MutateAsync(l => l.SettleDebt(item.Id, item.Outstanding));
-    [ObservableProperty] private string operationReason = "";
-    [RelayCommand] private Task VoidDebtAsync(DebtItemViewModel? item) => item is null ? Task.CompletedTask : MutateAsync(l => l.VoidDebt(item.Id, OperationReason), () => OperationReason = "");
-    [RelayCommand] private Task ReversePaymentAsync(PaymentItemViewModel? item) => item is null ? Task.CompletedTask : MutateAsync(l => l.ReversePayment(item.Id, OperationReason), () => OperationReason = "");
-    [RelayCommand] private void ToggleNotificationPanel() => IsNotificationPanelOpen = !IsNotificationPanelOpen;
     public Task BackupAsync(string destination) => MutateAsync(l => l.Backup(destination), () => InfoMessage = "Yedek alındı: " + destination);
 
-    // Quick sidebar and command-strip actions.
-    [RelayCommand] private void SetCustomerQuickFilter(string? filter)
-    {
-        if (!string.IsNullOrWhiteSpace(filter)) CustomerQuickFilter = filter;
-    }
-
-    [RelayCommand] private void SetPaymentMode() => IsPaymentMode = true;
-    [RelayCommand] private void SetDebtMode() => IsPaymentMode = false;
-    [RelayCommand] private void ToggleDateFilter() => IsDateFilterOpen = !IsDateFilterOpen;
     [RelayCommand] private void ToggleAddCustomer() => IsAddCustomerOpen = !IsAddCustomerOpen;
     [RelayCommand] private void CancelAddCustomer()
     {
-        IsAddCustomerOpen = false; NewCustomerName = ""; NewCustomerPhone = "";
+        IsAddCustomerOpen = false; NewCustomerName = ""; NewCustomerPhone = ""; NewCustomerError = "";
     }
+    partial void OnNewCustomerNameChanged(string value) => NewCustomerError = "";
+    partial void OnNewCustomerPhoneChanged(string value) => NewCustomerError = "";
 
-    [RelayCommand] private void SetDebtFilter(string? filter)
-    {
-        if (!string.IsNullOrWhiteSpace(filter)) DebtFilter = filter;
-    }
-
-    [RelayCommand] private void FillFullBalance()
-    {
-        var culture = CultureInfo.GetCultureInfo("tr-TR");
-        NewPaymentAmount = TotalDebtOfSelectedCustomer.ToString("F2", culture).Replace(".", "");
-    }
-
-    [RelayCommand] private void AddQuickAmount(string? delta)
-    {
-        var culture = CultureInfo.GetCultureInfo("tr-TR");
-        var current = decimal.TryParse(NewPaymentAmount.Trim(),
-            NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, culture, out var parsed) ? parsed : 0m;
-        if (decimal.TryParse(delta, NumberStyles.Number, CultureInfo.InvariantCulture, out var increment))
-            NewPaymentAmount = (current + increment).ToString("F2", culture).Replace(".", "");
-    }
-
-    [RelayCommand] private void SelectOverdueCustomer(OverdueSummary? overdue)
-    {
-        if (overdue is null) return;
-        IsNotificationPanelOpen = false;
-        if (!string.Equals(CustomerQuickFilter, "Tümü", StringComparison.Ordinal)) CustomerQuickFilter = "Tümü";
-        if (SearchText.Length > 0) SearchText = "";
-        var match = Customers.FirstOrDefault(c => c.Id == overdue.CustomerId);
-        if (match is not null) SelectedCustomer = match;
-    }
+    internal static string Money(decimal amount) => amount.ToString("N2", CultureInfo.GetCultureInfo("tr-TR")) + " ₺";
 }

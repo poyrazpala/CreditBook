@@ -15,26 +15,9 @@ public partial class MainWindowViewModel
     [ObservableProperty] private string editCustomerName = "";
     [ObservableProperty] private string editCustomerPhone = "";
     [ObservableProperty] private string editCustomerNote = "";
-    [ObservableProperty] private string customerSort = "Ad";
-    [ObservableProperty] private string debtFilter = "Tümü";
-    [ObservableProperty] private string debtSort = "Tarih (yeniden)";
-    [ObservableProperty] private DateTime? filterFrom;
-    [ObservableProperty] private DateTime? filterTo;
     [ObservableProperty] private DateTimeOffset statementFrom = new(DateTime.Today.AddDays(1 - DateTime.Today.Day));
     [ObservableProperty] private DateTimeOffset statementTo = new(DateTime.Today);
-    [ObservableProperty] private DateTimeOffset newDebtDueDate = DateTimeOffset.Now.AddDays(30);
-    public ObservableCollection<string> DueDateHistory { get; } = new();
-    public string[] CustomerSortOptions { get; } = ["Ad", "Bakiye (yüksekten)", "Bakiye (düşükten)"];
-    public string[] DebtFilterOptions { get; } = ["Tümü", "Açık", "Kapalı", "Gecikmiş", "İptal"];
-    public string[] DebtSortOptions { get; } = ["Tarih (yeniden)", "Tarih (eskiden)", "Vade (yakından)", "Tutar (yüksekten)", "Tutar (düşükten)"];
     private CustomerSummary? _editorSnapshot;
-
-    partial void OnCustomerSortChanged(string value) => ApplyFilter();
-    partial void OnDebtFilterChanged(string value) => ApplyDebtFilter();
-    partial void OnDebtSortChanged(string value) => ApplyDebtFilter();
-    partial void OnFilterFromChanged(DateTime? value) => ApplyDebtFilter();
-    partial void OnFilterToChanged(DateTime? value) => ApplyDebtFilter();
-    partial void OnNewDebtDateChanged(DateTimeOffset value) => NewDebtDueDate = value.AddDays(30);
 
     private void ApplyCustomerEditor(CustomerSummary? customer)
     {
@@ -54,22 +37,26 @@ public partial class MainWindowViewModel
             () => { _editorSnapshot = null; InfoMessage = "Müşteri bilgileri güncellendi."; });
     }
 
-    private void ApplyDebtFilter()
+    /// <summary>Drops an edit that was left unsaved when the details window was closed.</summary>
+    public void ResetCustomerEditor()
     {
-        var rows = _allDebts.Where(d => DebtFilter switch {
-            "Açık" => d.Outstanding > 0, "Kapalı" => d.Status == "Kapandı", "Gecikmiş" => d.IsOverdue, "İptal" => d.Status == "İptal", _ => true
-        }).Where(d => (!FilterFrom.HasValue || d.Date.Date >= FilterFrom.Value.Date) && (!FilterTo.HasValue || d.Date.Date <= FilterTo.Value.Date));
-        rows = DebtSort switch {
-            "Tarih (eskiden)" => rows.OrderBy(d => d.Date).ThenBy(d => d.Id),
-            "Vade (yakından)" => rows.OrderBy(d => d.DueDate).ThenBy(d => d.Id),
-            "Tutar (yüksekten)" => rows.OrderByDescending(d => d.Amount).ThenBy(d => d.Id),
-            "Tutar (düşükten)" => rows.OrderBy(d => d.Amount).ThenBy(d => d.Id),
-            _ => rows.OrderByDescending(d => d.Date).ThenByDescending(d => d.Id)
-        };
-        Debts.Clear();foreach(var debt in rows) Debts.Add(debt);
+        _editorSnapshot = null;
+        ApplyCustomerEditor(_account?.Customer);
     }
 
-    [RelayCommand] private void ClearDebtFilters() { FilterFrom = null;FilterTo = null;DebtFilter = "Tümü"; }
+    public string FamilyTotalText => Money(FamilyTotalDebt);
+
+    private void ApplyDueDateHistory(AccountSummary? account)
+    {
+        DueDateHistory.Clear();
+        foreach (var change in account?.DueDateChanges ?? [])
+        {
+            var debt = account!.Debts.FirstOrDefault(d => d.Id == change.DebtId);
+            var name = debt is null ? "Borç" : debt.Description ?? $"{debt.Date:dd.MM.yyyy} tarihli borç";
+            DueDateHistory.Add($"{name}: {change.OldDueDate:dd.MM.yyyy} → {change.NewDueDate:dd.MM.yyyy} · {change.ChangedAt:dd.MM.yyyy HH:mm} · {change.Reason}");
+        }
+    }
+
     public Task ChangeDueDateAsync(int debtId, DateTime due, string reason) => MutateAsync(l => l.ChangeDueDate(debtId,due,reason));
     public Task VoidWithReasonAsync(int debtId, string reason) => MutateAsync(l => l.VoidDebt(debtId, reason));
     public Task ReverseWithReasonAsync(int paymentId, string reason) => MutateAsync(l => l.ReversePayment(paymentId, reason));

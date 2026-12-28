@@ -68,38 +68,50 @@
   <Style Selector="Window">
     <Setter Property="Background" Value="{DynamicResource PageBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
-    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontSize" Value="{DynamicResource TextBody}"/>
   </Style>
   <Style Selector="TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
   </Style>
 
-  <!-- Typographic helpers -->
-  <Style Selector="TextBlock.eyebrow">
-    <Setter Property="FontSize" Value="10"/>
-    <Setter Property="FontWeight" Value="SemiBold"/>
-    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-  </Style>
+  <!-- Typographic helpers; sizes follow the text size setting -->
   <Style Selector="TextBlock.caption">
-    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="FontSize" Value="{DynamicResource TextSmall}"/>
     <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
   </Style>
-  <Style Selector="TextBlock.muted">
-    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-  </Style>
-  <Style Selector="TextBlock.section">
-    <Setter Property="FontSize" Value="16"/>
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="{DynamicResource TextHeading}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
   </Style>
-  <Style Selector="TextBlock.amount">
-    <Setter Property="FontSize" Value="26"/>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontSize" Value="{DynamicResource TextTitle}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="TextBlock.balance">
+    <Setter Property="FontSize" Value="{DynamicResource TextBalance}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="TextBlock.money">
+    <Setter Property="FontFeatures" Value="tnum"/>
+    <Setter Property="TextAlignment" Value="Right"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
   </Style>
   <Style Selector="TextBlock.error">
     <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
   </Style>
+  <Style Selector="TextBlock.warning">
+    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+  </Style>
   <Style Selector="TextBlock.success">
     <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+  </Style>
+  <!-- Voided and reversed amounts do not count. Kept after the colours above so that it wins. -->
+  <Style Selector="TextBlock.struck">
+    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+    <Setter Property="TextDecorations" Value="Strikethrough"/>
   </Style>
 
   <!-- Cards and hairlines -->
@@ -109,60 +121,12 @@
     <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="CornerRadius" Value="12"/>
   </Style>
-  <Style Selector="Border.hairline">
-    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
-    <Setter Property="BorderThickness" Value="0,0,0,1"/>
-  </Style>
-  <Style Selector="Border.soft">
-    <Setter Property="Background" Value="{DynamicResource SubtleBrush}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
-    <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="10"/>
-  </Style>
-
-  <!-- Status badges -->
-  <Style Selector="Border.badge">
-    <Setter Property="Background" Value="{DynamicResource SubtleBrush}"/>
-    <Setter Property="CornerRadius" Value="999"/>
-    <Setter Property="Padding" Value="8,2"/>
-    <Setter Property="VerticalAlignment" Value="Center"/>
-  </Style>
-  <Style Selector="Border.badge TextBlock">
-    <Setter Property="FontSize" Value="10"/>
-    <Setter Property="FontWeight" Value="Medium"/>
-    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-  </Style>
-  <Style Selector="Border.badge.open">
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-  </Style>
-  <Style Selector="Border.badge.open TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
-  </Style>
-  <Style Selector="Border.badge.success">
-    <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}"/>
-  </Style>
-  <Style Selector="Border.badge.success TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
-  </Style>
-  <Style Selector="Border.badge.warning">
-    <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}"/>
-  </Style>
-  <Style Selector="Border.badge.warning TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
-  </Style>
-  <Style Selector="Border.badge.danger">
-    <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
-  </Style>
-  <Style Selector="Border.badge.danger TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
-  </Style>
-
   <!-- Buttons -->
   <Style Selector="Button">
     <Setter Property="CornerRadius" Value="8"/>
     <Setter Property="MinHeight" Value="34"/>
     <Setter Property="Padding" Value="13,7"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource TextButton}"/>
     <Setter Property="FontWeight" Value="Medium"/>
     <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
@@ -226,81 +190,47 @@
   <Style Selector="Button.small">
     <Setter Property="MinHeight" Value="27"/>
     <Setter Property="Padding" Value="9,4"/>
-    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="FontSize" Value="{DynamicResource TextButton}"/>
   </Style>
 
-  <!-- Pill filters -->
-  <Style Selector="Button.pill">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="BorderBrush" Value="Transparent"/>
-    <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-    <Setter Property="CornerRadius" Value="999"/>
-    <Setter Property="MinHeight" Value="28"/>
-    <Setter Property="Padding" Value="10,4"/>
-    <Setter Property="FontSize" Value="11"/>
-    <Setter Property="FontWeight" Value="Medium"/>
+  <!-- The big actions of an account -->
+  <Style Selector="Button.big">
+    <Setter Property="MinHeight" Value="52"/>
+    <Setter Property="FontSize" Value="{DynamicResource TextHeading}"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
   </Style>
-  <Style Selector="Button.pill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource InkBrush}"/>
-  </Style>
-  <Style Selector="Button.pill.active, Button.pill-active">
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentLineBrush}"/>
-    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
-  </Style>
-  <Style Selector="Button.pill.active:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.pill-active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ActiveRowBrush}"/>
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentTextBrush}"/>
-  </Style>
-
-  <!-- Segmented switch -->
-  <Style Selector="Button.seg">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="BorderThickness" Value="0"/>
-    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-    <Setter Property="CornerRadius" Value="999"/>
-    <Setter Property="MinHeight" Value="28"/>
-    <Setter Property="Padding" Value="14,5"/>
-    <Setter Property="FontSize" Value="11.5"/>
-    <Setter Property="FontWeight" Value="Medium"/>
-  </Style>
-  <Style Selector="Button.seg:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource HoverBrush}"/>
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource InkBrush}"/>
-  </Style>
-  <Style Selector="Button.seg.active, Button.seg-active">
-    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
-    <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
-    <Setter Property="FontWeight" Value="SemiBold"/>
-  </Style>
-  <Style Selector="Button.seg.active:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.seg-active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource InkBrush}"/>
-  </Style>
-
-  <!-- Compact amount chips -->
-  <Style Selector="Button.chip">
+  <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource SubtleBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
-    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-    <Setter Property="CornerRadius" Value="999"/>
-    <Setter Property="MinHeight" Value="25"/>
-    <Setter Property="Padding" Value="9,3"/>
-    <Setter Property="FontSize" Value="10.5"/>
-    <Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource MutedBrush}"/>
   </Style>
-  <Style Selector="Button.chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentTextBrush}"/>
+  <!-- Rows that are buttons: the overdue list and the way back to it -->
+  <Style Selector="Button.row">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="MinHeight" Value="48"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  </Style>
+  <Style Selector="Button.row.active">
+    <Setter Property="Background" Value="{DynamicResource ActiveRowBrush}"/>
+  </Style>
+  <Style Selector="Button.more">
+    <Setter Property="Width" Value="40"/>
+    <Setter Property="MinHeight" Value="40"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="FontSize" Value="{DynamicResource TextHeading}"/>
+  </Style>
+  <Style Selector="MenuItem">
+    <Setter Property="FontSize" Value="{DynamicResource TextBody}"/>
   </Style>
 
   <!-- Inputs -->
   <Style Selector="TextBox">
-    <Setter Property="MinHeight" Value="34"/>
+    <Setter Property="MinHeight" Value="38"/>
     <Setter Property="Padding" Value="10,6"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="FontSize" Value="{DynamicResource TextBody}"/>
     <Setter Property="CornerRadius" Value="8"/>
     <Setter Property="Background" Value="{DynamicResource SubtleBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
@@ -315,7 +245,10 @@
     <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
   </Style>
   <Style Selector="CalendarDatePicker">
-    <Setter Property="MinHeight" Value="34"/>
+    <Setter Property="MinHeight" Value="38"/>
+    <Setter Property="FontSize" Value="{DynamicResource TextBody}"/>
+    <Setter Property="SelectedDateFormat" Value="Custom"/>
+    <Setter Property="CustomDateFormatString" Value="dd.MM.yyyy"/>
     <Setter Property="CornerRadius" Value="8"/>
     <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}"/>
     <Setter Property="PlaceholderForeground" Value="{DynamicResource MutedBrush}"/>
@@ -323,7 +256,7 @@
   <Style Selector="ComboBox">
     <Setter Property="MinHeight" Value="32"/>
     <Setter Property="Padding" Value="9,4"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource TextBody}"/>
     <Setter Property="CornerRadius" Value="8"/>
     <Setter Property="Background" Value="{DynamicResource SubtleBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
@@ -331,16 +264,21 @@
   </Style>
   <Style Selector="ComboBoxItem">
     <Setter Property="Padding" Value="9,6"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource TextBody}"/>
   </Style>
-  <Style Selector="DatePicker">
-    <Setter Property="MinHeight" Value="34"/>
-    <Setter Property="CornerRadius" Value="8"/>
-    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+  <!-- The calendar button keeps its own shape, and its hairline icon is thickened to stay visible. -->
+  <Style Selector="CalendarDatePicker /template/ Button">
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="CalendarDatePicker /template/ Button /template/ Border">
+    <Setter Property="BorderThickness" Value="1"/>
   </Style>
   <Style Selector="CheckBox">
     <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource TextBody}"/>
   </Style>
 
   <!-- Lists -->
@@ -370,42 +308,13 @@
     <Setter Property="Background" Value="{DynamicResource ActiveRowBrush}"/>
   </Style>
 
-  <!-- Underline tabs -->
-  <Style Selector="TabControl">
-    <Setter Property="Background" Value="Transparent"/>
+  <!-- Hairlines between rows; inside a card the last row needs none -->
+  <Style Selector="Border.line">
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+    <Setter Property="BorderThickness" Value="0,0,0,1"/>
+  </Style>
+  <Style Selector="ItemsControl.rows > ContentPresenter:nth-last-child(1) > Border">
     <Setter Property="BorderThickness" Value="0"/>
-    <Setter Property="Padding" Value="0"/>
-  </Style>
-  <Style Selector="TabItem">
-    <Setter Property="FontSize" Value="12"/>
-    <Setter Property="FontWeight" Value="Medium"/>
-    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-    <Setter Property="Padding" Value="11,9,11,0"/>
-    <Setter Property="Template">
-      <ControlTemplate>
-        <Border Name="PART_LayoutRoot" Background="Transparent" Padding="{TemplateBinding Padding}">
-          <Grid RowDefinitions="*,Auto">
-            <ContentPresenter Name="PART_ContentPresenter"
-                              Content="{TemplateBinding Header}"
-                              ContentTemplate="{TemplateBinding HeaderTemplate}"
-                              HorizontalContentAlignment="Center"
-                              VerticalContentAlignment="Center"
-                              TextElement.Foreground="{TemplateBinding Foreground}"/>
-            <Border Grid.Row="1" Name="PART_Underline" Height="2" CornerRadius="1"
-                    Background="{DynamicResource AccentBrush}" IsVisible="False" Margin="0,7,0,0"/>
-          </Grid>
-        </Border>
-      </ControlTemplate>
-    </Setter>
-  </Style>
-  <Style Selector="TabItem:pointerover">
-    <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
-  </Style>
-  <Style Selector="TabItem:selected">
-    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
-  </Style>
-  <Style Selector="TabItem:selected /template/ Border#PART_Underline">
-    <Setter Property="IsVisible" Value="True"/>
   </Style>
 
   <!-- Progress -->

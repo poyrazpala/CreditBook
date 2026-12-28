@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
+if (args is ["--screens", var screens]) return Screens.Run(screens);
 var failures = 0;
 void Test(string name, Action test) { try { test(); Console.WriteLine($"PASS {name}"); } catch(Exception e) { failures++; Console.WriteLine($"FAIL {name}: {e.Message}"); } }
 void Equal<T>(T expected, T actual) { if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw new Exception($"Expected {expected}, got {actual}"); }
@@ -61,7 +62,7 @@ Test("Reversing a payment preserves history and reopens original debts", () => {
 });
 Test("Viewmodel records customer-level payment and shows separate family total", () => {
  var l=Open("viewmodel");var c=l.AddCustomer("Ali","05551234567");l.AddDebt(c,100,null,DateTime.Today);
- var vm=new PocketFull.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();
+ var vm=new PocketFull.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();TestUi.Select(vm,c);
  vm.NewPaymentAmount="25";vm.RecordPaymentCommand.ExecuteAsync(null).GetAwaiter().GetResult();
  Equal(75m,vm.TotalDebtOfSelectedCustomer);Equal(75m,vm.FamilyTotalDebt);Equal(1,vm.Payments.Count);
  vm.NewPaymentAmount="999";vm.RecordPaymentCommand.ExecuteAsync(null).GetAwaiter().GetResult();
@@ -93,14 +94,16 @@ Test("Overdue reminders survive reopening", () => {
  var l=Open("overdue");var c=l.AddCustomer("Ali","05551234567");l.AddDebt(c,100,null,DateTime.Today.AddDays(-40));Equal(1,l.GetOverdue().Count);Equal(1,Open("overdue").GetOverdue().Count);
  l.RecordPayment(c,100,DateTime.Today);Equal(0,l.GetOverdue().Count);
 });
-Test("Filtering selected customer clears stale debts and totals", () => {
+Test("A search hiding the selected customer keeps debts and totals", () => {
  var l=Open("filter");var c=l.AddCustomer("Ali","05551234567");l.AddDebt(c,100,null,DateTime.Today);
- var vm=new PocketFull.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();vm.SearchText="missing";
- Equal<CustomerSummary?>(null,vm.SelectedCustomer);Equal(0m,vm.TotalDebtOfSelectedCustomer);Equal(0,vm.Debts.Count);
+ var vm=new PocketFull.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();TestUi.Select(vm,c);Equal(1,vm.Debts.Count);vm.SearchText="missing";
+ Equal(0,vm.Customers.Count);Equal<CustomerSummary?>(null,vm.ListedCustomer);Equal(c,vm.SelectedCustomer!.Id);Equal(100m,vm.TotalDebtOfSelectedCustomer);Equal(1,vm.Debts.Count);
+ vm.SearchText="";Equal(c,vm.ListedCustomer!.Id);
 });
 Test("Failed account switch clears old records and disables edits", () => {
  var l=Open("failed-switch");var a=l.AddCustomer("Ali","05551234567");var b=l.AddCustomer("Bora","05551234568");l.AddDebt(a,100,null,DateTime.Today);
  var vm=new PocketFull.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();
+ TestUi.Select(vm,a);Equal(1,vm.Debts.Count);
  using(var db=new Microsoft.Data.Sqlite.SqliteConnection("Data Source="+Path.Combine(folder,"failed-switch.db"))) {db.Open();using var cmd=db.CreateCommand();cmd.CommandText="DROP TABLE Payments";cmd.ExecuteNonQuery();}
  vm.SelectedCustomer=vm.Customers.Single(c=>c.Id==b);
  if(!SpinWait.SpinUntil(()=>!vm.IsBusy,TimeSpan.FromSeconds(5)))throw new Exception("Load timeout");
@@ -160,11 +163,12 @@ Test("Only one desktop session may write a ledger", () => {
  }
  using var reopened=new LedgerSession(path);Equal(0,reopened.Ledger.GetCustomers().Count);
 });
-Test("Debt filters and sorting preserve full account totals and unsaved customer edits", () => {
- var l=Open("debt-filters");var c=l.AddCustomer("Ali","05551234567");l.AddDebt(c,30,"Eski",DateTime.Today.AddDays(-40));l.AddDebt(c,70,"Yeni",DateTime.Today);
- var vm=new PocketFull.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();vm.DebtFilter="Gecikmiş";
- Equal(1,vm.Debts.Count);Equal(100m,vm.TotalDebtOfSelectedCustomer);vm.EditCustomerNote="Taslak";vm.RefreshAsync().GetAwaiter().GetResult();Equal("Taslak",vm.EditCustomerNote);
- vm.DebtFilter="Tümü";vm.DebtSort="Tutar (yüksekten)";Equal(70m,vm.Debts.First().Amount);vm.FilterFrom=DateTime.Today;Equal(1,vm.Debts.Count);Equal(100m,vm.TotalDebtOfSelectedCustomer);
+Test("Showing only open debts preserves full account totals and unsaved customer edits", () => {
+ var l=Open("debt-filters");var c=l.AddCustomer("Ali","05551234567");var old=l.AddDebt(c,30,"Eski",DateTime.Today.AddDays(-40));l.AddDebt(c,70,"Yeni",DateTime.Today);l.SettleDebt(old);l.AddDebt(c,30,"Ara",DateTime.Today.AddDays(-35));
+ var vm=new PocketFull.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();TestUi.Select(vm,c);
+ Equal(4,vm.Movements.Count);vm.ShowOnlyOpenDebts=true;
+ Equal("Yeni,Ara",string.Join(",",vm.Movements.Select(m=>m.Title)));Equal(100m,vm.TotalDebtOfSelectedCustomer);vm.EditCustomerNote="Taslak";vm.RefreshAsync().GetAwaiter().GetResult();Equal("Taslak",vm.EditCustomerNote);
+ Equal(2,vm.Movements.Count);vm.ShowAllMovementsCommand.Execute(null);Equal(4,vm.Movements.Count);Equal(100m,vm.TotalDebtOfSelectedCustomer);
 });
 Test("Customer editing preserves identity history and rejects duplicate phones", () => {
  var l=Open("edit");var c=l.AddCustomer("Ali","05551234567");l.AddCustomer("Ayşe","05551234568");l.AddDebt(c,100,null,DateTime.Today);
@@ -193,17 +197,17 @@ Test("Cancellation is dated and reason retained without rewriting historical bal
  Equal(50m,l.GetStatement(c,new DateTime(2026,1,1),new DateTime(2026,1,31)).ClosingBalance);
  Equal(0m,l.GetStatement(c,new DateTime(2026,2,1),new DateTime(2026,2,28)).ClosingBalance);Equal("Mükerrer kayıt",l.GetAccount(c).Debts.Single().VoidReason);
 });
-Test("Customers with the same name keep separate overdue state and notifications", () => {
+Test("Customers with the same name keep separate overdue state and opening rows", () => {
  var l=Open("same-name");var first=l.AddCustomer("Ahmet Yılmaz","05551234567");var second=l.AddCustomer("Ahmet Yılmaz","05551234568");l.AddDebt(second,500,null,DateTime.Today.AddDays(-60));
  var vm=new PocketFull.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();
  vm.SelectedCustomer=vm.Customers.Single(c=>c.Id==first);if(!SpinWait.SpinUntil(()=>!vm.IsBusy,TimeSpan.FromSeconds(5)))throw new Exception("Load timeout");
- Equal(1,vm.OverdueCustomerCount);vm.CustomerQuickFilter="Geciken";Equal(second,vm.Customers.Single().Id);
- vm.SelectOverdueCustomerCommand.Execute(vm.OverdueItems.Single());if(!SpinWait.SpinUntil(()=>!vm.IsBusy,TimeSpan.FromSeconds(5)))throw new Exception("Load timeout");
+ Equal(1,vm.OverdueCustomerCount);Equal(second,vm.OverdueCustomerIds.Single());Equal(true,vm.SharedNameIds.SetEquals(new[]{first,second}));
+ Equal("05551234568",vm.OverdueRows.Single().Phone);vm.OpenOverdueCommand.Execute(vm.OverdueRows.Single());if(!SpinWait.SpinUntil(()=>!vm.IsBusy,TimeSpan.FromSeconds(5)))throw new Exception("Load timeout");
  Equal(second,vm.SelectedCustomer!.Id);Equal(500m,vm.TotalDebtOfSelectedCustomer);
 });
 Test("Collections can be back-dated but not before the debt or into the future", () => {
  var l=Open("payment-date");var c=l.AddCustomer("Ali","05551234567");l.AddDebt(c,100,null,DateTime.Today.AddDays(-5));
- var vm=new PocketFull.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();
+ var vm=new PocketFull.UI.ViewModels.MainWindowViewModel(l);vm.InitializeAsync().GetAwaiter().GetResult();TestUi.Select(vm,c);
  void Pay(string amount,int days){vm.NewPaymentAmount=amount;vm.NewPaymentDate=new DateTimeOffset(DateTime.Today.AddDays(days));vm.RecordPaymentCommand.ExecuteAsync(null).GetAwaiter().GetResult();}
  Pay("10",-6);Equal(false,string.IsNullOrEmpty(vm.ErrorMessage));Pay("10",1);Equal(false,string.IsNullOrEmpty(vm.ErrorMessage));Equal(0,vm.Payments.Count);
  Pay("40",-2);Equal("",vm.ErrorMessage);Equal(DateTime.Today.AddDays(-2),l.GetAccount(c).Payments.Single().Date);Equal(DateTime.Today,vm.NewPaymentDate.Date);
@@ -218,6 +222,7 @@ ExportTests.Run(Test);
 BackupTests.Run(Test);
 PhoneTests.Run(Test);
 DesktopTests.Run(Test);
+SimpleUiTests.Run(Test);
 PhoneTests.RunWindow(Test);
 Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 Directory.Delete(folder,true);

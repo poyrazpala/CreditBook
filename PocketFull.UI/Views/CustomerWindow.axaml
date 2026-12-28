@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PocketFull.UI.ViewModels"
+        xmlns:conv="using:Avalonia.Data.Converters"
+        xmlns:uc="using:PocketFull.UI.Converters"
+        x:Class="PocketFull.UI.Views.CustomerWindow" x:DataType="vm:MainWindowViewModel"
+        Title="Müşteri bilgileri" Width="520" Height="640" MinWidth="420" MinHeight="460"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <uc:ScoreLabelConverter x:Key="ScoreLabel"/>
+  </Window.Resources>
+  <ScrollViewer>
+    <StackPanel Margin="24" Spacing="10" IsEnabled="{Binding CanEdit}">
+      <TextBlock Text="Müşteri bilgileri" Classes="title"/>
+      <TextBlock Text="Ad soyad" Classes="caption"/>
+      <TextBox x:Name="NameBox" Text="{Binding EditCustomerName}" AutomationProperties.Name="Ad soyad"/>
+      <TextBlock Text="Telefon" Classes="caption"/>
+      <TextBox x:Name="PhoneBox" Text="{Binding EditCustomerPhone}" MaxLength="11" AutomationProperties.Name="Telefon"/>
+      <TextBlock Text="Not" Classes="caption"/>
+      <TextBox x:Name="NoteBox" Text="{Binding EditCustomerNote}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="90" VerticalContentAlignment="Top"
+               AutomationProperties.Name="Not"/>
+      <TextBlock Text="{Binding ErrorMessage}" Classes="error" TextWrapping="Wrap"
+                 IsVisible="{Binding ErrorMessage, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+      <TextBlock Text="{Binding InfoMessage}" Classes="success" TextWrapping="Wrap"
+                 IsVisible="{Binding InfoMessage, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+      <Button x:Name="SaveButton" Classes="primary" Content="Kaydet" MinWidth="140" Command="{Binding SaveCustomerCommand}"/>
+
+      <TextBlock Text="Ödeme puanı" Classes="heading" Margin="0,14,0,0"/>
+      <TextBlock x:Name="ScoreText">
+        <Run Text="{Binding SelectedCustomer.Score}"/><Run Text=" / 100 · "/><Run Text="{Binding SelectedCustomer.Score, Converter={StaticResource ScoreLabel}}"/>
+      </TextBlock>
+
+      <TextBlock Text="Vade değişiklikleri" Classes="heading" Margin="0,14,0,0"/>
+      <TextBlock Text="Vade değişikliği yok." Classes="muted" IsVisible="{Binding !DueDateHistory.Count}"/>
+      <ItemsControl ItemsSource="{Binding DueDateHistory}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3" Classes="caption"/>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</Window>

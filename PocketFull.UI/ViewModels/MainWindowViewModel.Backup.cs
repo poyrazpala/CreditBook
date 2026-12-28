@@ -12,7 +12,9 @@ public partial class MainWindowViewModel
     private BackupService? _backup;
     private Task? _automaticBackup;
     private bool _automaticPaused;
-    [ObservableProperty] private string backupStatusText = "Drive yedekleme henüz bağlanmadı.";
+    /// <summary>Set only when a backup really failed; the top bar shows a button for it.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasBackupError))] private string backupErrorText = "";
+    public bool HasBackupError => BackupErrorText.Length > 0;
     public BackupService GetBackupManager() => _backup ??= _backupFactory?.Invoke(_ledger!) ?? new BackupService(_ledger!.DatabasePath);
 
     private void ScheduleBackup()
@@ -35,19 +37,13 @@ public partial class MainWindowViewModel
             await Task.Run(async () => await GetBackupManager().RunDueAsync(_ledger!.GetRevision()));
             UpdateBackupStatus();
         }
-        catch (Exception ex) { BackupStatusText = "Yedekleme kontrol edilemedi: " + ex.Message; }
+        catch (Exception ex) { BackupErrorText = "Yedekleme kontrol edilemedi: " + ex.Message; }
     }
 
     public void UpdateBackupStatus()
     {
-        if (_backup is null) return;
-        var status = _backup.Status;
-        BackupStatusText = $"Yerel yedek: {FormatTime(status.LastLocalBackup)} · Drive: {FormatTime(status.LastCloudBackup)}" +
-            (status.ConnectedEmail is null ? " · Google hesabı bağlı değil" : $" · {status.ConnectedEmail}") +
-            (status.CloudPending ? " · Gönderim bekliyor" : "") +
-            (status.LastError is null ? "" : " · " + status.LastError);
+        if (_backup is not null) BackupErrorText = _backup.Status.LastError ?? "";
     }
-    private static string FormatTime(DateTimeOffset? time) => time?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "henüz yok";
     public Task BackupNowAsync(bool cloud) => BackupActionAsync(async service =>
         await service.CreateManualBackupAsync(_ledger!.GetRevision(), cloud));
 

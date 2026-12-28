@@ -1,0 +1,39 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PocketFull.UI.ViewModels"
+        xmlns:conv="using:Avalonia.Data.Converters"
+        xmlns:uc="using:PocketFull.UI.Converters"
+        x:Class="PocketFull.UI.Views.StatementWindow" x:DataType="vm:MainWindowViewModel"
+        Title="Hesap ekstresi" Width="520" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <Window.Resources>
+    <uc:CalendarDateConverter x:Key="CalendarDate"/>
+  </Window.Resources>
+  <StackPanel Margin="24" Spacing="14" IsEnabled="{Binding CanEdit}">
+    <StackPanel Spacing="2">
+      <TextBlock Text="Hesap ekstresi" Classes="title"/>
+      <TextBlock Text="{Binding SelectedCustomer.Name}" Classes="muted" TextWrapping="Wrap"/>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <StackPanel Spacing="3">
+        <TextBlock Text="Başlangıç" Classes="caption"/>
+        <CalendarDatePicker x:Name="FromPicker" MinWidth="170" AutomationProperties.Name="Başlangıç"
+                            SelectedDate="{Binding StatementFrom, Converter={StaticResource CalendarDate}, Mode=TwoWay}"/>
+      </StackPanel>
+      <StackPanel Spacing="3">
+        <TextBlock Text="Bitiş" Classes="caption"/>
+        <CalendarDatePicker x:Name="ToPicker" MinWidth="170" AutomationProperties.Name="Bitiş"
+                            SelectedDate="{Binding StatementTo, Converter={StaticResource CalendarDate}, Mode=TwoWay}"/>
+      </StackPanel>
+    </StackPanel>
+    <TextBlock Text="{Binding ErrorMessage}" Classes="error" TextWrapping="Wrap"
+               IsVisible="{Binding ErrorMessage, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+    <TextBlock Text="{Binding InfoMessage}" Classes="success" TextWrapping="Wrap"
+               IsVisible="{Binding InfoMessage, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"/>
+    <WrapPanel>
+      <Button Content="CSV indir" Click="OnExportCsvClick" Margin="0,0,8,8"/>
+      <Button Content="PDF indir" Click="OnExportPdfClick" Margin="0,0,8,8"/>
+      <Button Classes="primary" Content="Yazdır" Click="OnPrintClick" Margin="0,0,8,8"/>
+    </WrapPanel>
+  </StackPanel>
+</Window>

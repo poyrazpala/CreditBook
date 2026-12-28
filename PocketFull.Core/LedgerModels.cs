@@ -87,4 +87,5 @@ public record DueDateChangeSummary(int DebtId, DateTime OldDueDate, DateTime New
 public record AccountSummary(CustomerSummary Customer, IReadOnlyList<DebtSummary> Debts,
     IReadOnlyList<PaymentSummary> Payments, IReadOnlyList<CustomerSummary> Relatives,
     decimal FamilyBalance, IReadOnlyList<DueDateChangeSummary> DueDateChanges);
-public record OverdueSummary(int DebtId, int CustomerId, string CustomerName, decimal Outstanding, DateTime Date);
+public record OverdueSummary(int DebtId, int CustomerId, string CustomerName, decimal Outstanding, DateTime Date,
+    DateTime DueDate = default);

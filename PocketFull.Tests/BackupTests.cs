@@ -102,6 +102,8 @@ public static class BackupTests
             service.InitializeRecoveryKey();
             vm=new PocketFull.UI.ViewModels.MainWindowViewModel(()=>ledger,enableBackups:true,backupFactory:_=>service);
             await vm.InitializeAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            vm.SelectedCustomer=vm.Customers.Single(c=>c.Id==customer);
+            await vm.SelectionLoad.WaitAsync(TimeSpan.FromSeconds(5));
             await cloud.UploadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert(!release.Task.IsCompleted);Assert(vm.CanEdit);Assert(!vm.IsBusy);
             vm.NewDebtAmount="25";vm.NewDebtDescription="Bağlantı beklerken satış";

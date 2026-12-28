@@ -42,7 +42,7 @@ public partial class MainWindowViewModel
                 // Work started meanwhile reloads or follows up itself; this answer may predate it.
                 if (IsBusy) return;
                 if (SelectedCustomer?.Id != selected) { _refreshPending = true; continue; }
-                ApplyState(state, keepSelection: true);
+                ApplyState(state);
                 if (!IsReady) ErrorMessage = "";
                 IsReady = true;
                 ScheduleBackup();
